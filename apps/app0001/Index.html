@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>優先演算子タップ・バトル（タイムアタック版）</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --op-bg: #334155;
+      --op-hover: #0284c7;
+      --correct: #22c55e;
+      --warning: #eab308;
+      --wrong: #ef4444;
+      --paren-color: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 680px;
+      background-color: var(--card-bg);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #334155;
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      margin: 0;
+      color: var(--accent);
+    }
+
+    .stats {
+      display: flex;
+      gap: 12px;
+      font-size: 0.9rem;
+      font-weight: bold;
+    }
+
+    .stat-box {
+      background: #0f172a;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+
+    .stat-box span {
+      color: var(--accent);
+      font-size: 1.1rem;
+    }
+
+    /* タイムバー＆カウントダウン強調 */
+    .timer-wrapper {
+      margin-bottom: 20px;
+      background: #0f172a;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid #334155;
+    }
+
+    .timer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .time-display {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .timer-header .time-val {
+      color: #fff;
+      font-size: 2.2rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      transition: color 0.2s, transform 0.15s;
+      display: inline-block;
+    }
+
+    /* 残り10秒以下のプレッシャー演出 */
+    .timer-header .time-val.urgent {
+      color: var(--wrong);
+      text-shadow: 0 0 14px rgba(239, 68, 68, 0.7);
+      animation: pulseUrgent 0.5s infinite alternate;
+    }
+
+    /* タイム増減時のポップ演出 */
+    .timer-header .time-val.time-bonus {
+      color: var(--correct);
+      transform: scale(1.25);
+    }
+    .timer-header .time-val.time-penalty {
+      color: var(--wrong);
+      transform: scale(1.25);
+    }
+
+    .timer-bar-bg {
+      width: 100%;
+      height: 12px;
+      background-color: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background-color: var(--correct);
+      transition: width 0.1s linear, background-color 0.3s;
+    }
+
+    @keyframes pulseUrgent {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.12); }
+    }
+
+    /* 難易度ボタン */
+    .difficulty-bar {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .diff-btn {
+      background: #0f172a;
+      color: var(--text-muted);
+      border: 1px solid #334155;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+
+    .diff-btn:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .diff-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    .instruction {
+      font-size: 1rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .instruction strong {
+      color: #fff;
+    }
+
+    /* 数式表示エリア */
+    .formula-stage {
+      min-height: 145px;
+      background: #0f172a;
+      border-radius: 16px;
+      padding: 24px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      border: 2px solid #334155;
+      transition: border-color 0.2s;
+    }
+
+    .formula-stage.flash-correct { border-color: var(--correct); }
+    .formula-stage.flash-wrong {
+      border-color: var(--wrong);
+      animation: shake 0.35s ease;
+    }
+
+    .token {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 2rem;
+      font-weight: bold;
+      transition: transform 0.15s, background-color 0.15s;
+    }
+
+    .token-number {
+      padding: 8px 10px;
+      color: var(--text-main);
+    }
+
+    .token-number.merged {
+      color: var(--correct);
+      animation: popIn 0.35s ease;
+    }
+
+    .token-paren {
+      color: var(--paren-color);
+      font-size: 2.2rem;
+      padding: 0 2px;
+    }
+
+    .token-operator {
+      width: 54px;
+      height: 54px;
+      background-color: var(--op-bg);
+      color: #fff;
+      border: 2px solid #475569;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #020617;
+    }
+
+    .token-operator:hover {
+      background-color: var(--op-hover);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .token-operator:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #020617;
+    }
+
+    .token-operator.wrong-op {
+      background-color: var(--wrong) !important;
+      border-color: #fca5a5 !important;
+    }
+
+    /* フィードバック */
+    .feedback {
+      min-height: 28px;
+      font-size: 1rem;
+      font-weight: bold;
+      margin-bottom: 16px;
+    }
+
+    .feedback.success { color: var(--correct); }
+    .feedback.error { color: var(--wrong); }
+
+    /* ルールガイド */
+    .rule-guide {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .rule-guide span b { color: var(--accent); }
+
+    /* オーバーレイ画面（スタート・リザルト） */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.96);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 28px;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      font-size: 1.8rem;
+      margin: 0 0 12px;
+      color: var(--accent);
+    }
+
+    .overlay p {
+      color: var(--text-muted);
+      max-width: 460px;
+      line-height: 1.6;
+      margin: 0 0 24px;
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 14px 36px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+      transition: transform 0.15s, background-color 0.15s;
+    }
+
+    .primary-btn:hover {
+      background: #7dd3fc;
+      transform: translateY(-2px);
+    }
+
+    /* リザルト詳細グリッド */
+    .result-rank {
+      font-size: 3.5rem;
+      font-weight: 900;
+      color: var(--paren-color);
+      margin: 4px 0 16px;
+      text-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 24px;
+    }
+
+    .result-item {
+      background: var(--card-bg);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+
+    .result-item .label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .result-item .val {
+      font-size: 1.35rem;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    /* 画面中央に浮かび上がり、ぼやけて消えるタイム増減ポップアップ */
+    .floating-time {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, 0);
+      font-size: 2.8rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      pointer-events: none;
+      z-index: 20;
+      will-change: transform, opacity, filter;
+      animation: floatBlurOut 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .floating-time.plus {
+      color: var(--correct);
+      text-shadow: 0 4px 16px rgba(34, 197, 94, 0.6), 0 0 4px #0f172a;
+    }
+
+    .floating-time.minus {
+      color: var(--wrong);
+      text-shadow: 0 4px 16px rgba(239, 68, 68, 0.6), 0 0 4px #0f172a;
+    }
+
+    @keyframes floatBlurOut {
+      0% {
+        opacity: 0;
+        filter: blur(4px);
+        transform: translate(-50%, 45px) scale(0.75);
+      }
+      30% {
+        opacity: 1;
+        filter: blur(0px);
+        transform: translate(-50%, -8px) scale(1.25);
+      }
+      60% {
+        opacity: 0.95;
+        filter: blur(0px);
+        transform: translate(-50%, -16px) scale(1.15);
+      }
+      100% {
+        opacity: 0;
+        filter: blur(14px);
+        transform: translate(-50%, -32px) scale(1.45);
+      }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-6px); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(1.4); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-container">
+  <!-- スタート画面 -->
+  <div class="overlay" id="start-screen">
+    <h2>優先演算子タップ・バトル</h2>
+    <p>
+      四則演算のルールに従って、<br><strong>「今一番最初に計算すべき演算子」</strong>を素早くタップしよう！<br>
+      制限時間は <strong>60秒</strong>。1問クリアで <strong>+2秒</strong> 回復！<br>間違えると-2秒のダメージ！！
+    </p>
+    <div class="difficulty-bar" id="start-diff-bar">
+      <button class="diff-btn active" data-level="easy">初級（基本ルール）</button>
+      <button class="diff-btn" data-level="normal">中級（カッコ登場）</button>
+      <button class="diff-btn" data-level="hard">上級（複雑・多重）</button>
+    </div>
+    <button class="primary-btn" id="start-btn">ゲームスタート</button>
+  </div>
+
+  <!-- リザルト画面 -->
+  <div class="overlay hidden" id="result-screen">
+    <h2>TIME UP!</h2>
+    <div class="result-rank" id="res-rank">S</div>
+    <div class="result-grid">
+      <div class="result-item">
+        <div class="label">最終スコア</div>
+        <div class="val" id="res-score">0</div>
+      </div>
+      <div class="result-item">
+        <div class="label">クリア問題数</div>
+        <div class="val" id="res-solved">0 問</div>
+      </div>
+      <div class="result-item">
+        <div class="label">最大コンボ</div>
+        <div class="val" id="res-max-combo">0</div>
+      </div>
+      <div class="result-item">
+        <div class="label">タップ正答率</div>
+        <div class="val" id="res-accuracy">100%</div>
+      </div>
+    </div>
+    <div class="difficulty-bar" id="result-diff-bar">
+      <button class="diff-btn active" data-level="easy">初級</button>
+      <button class="diff-btn" data-level="normal">中級</button>
+      <button class="diff-btn" data-level="hard">上級</button>
+    </div>
+    <button class="primary-btn" id="retry-btn">もう一度挑戦する</button>
+  </div>
+
+  <!-- メインゲーム画面 -->
+  <header>
+    <h1>優先演算子タップ・バトル</h1>
+    <div class="stats">
+      <div class="stat-box">SCORE: <span id="score">0</span></div>
+      <div class="stat-box">COMBO: <span id="combo">0</span></div>
+    </div>
+  </header>
+
+  <div class="timer-wrapper">
+    <div class="timer-header">
+      <span id="level-badge">難易度: 初級</span>
+      <div class="time-display">
+        <span>TIME</span>
+        <span class="time-val" id="time-text">60.0</span>
+        <span>秒</span>
+      </div>
+    </div>
+    <div class="timer-bar-bg">
+      <div class="timer-bar-fill" id="timer-bar"></div>
+    </div>
+  </div>
+
+  <p class="instruction">今、<strong>一番最初に計算すべき演算子</strong>をタップしよう！</p>
+
+  <div class="formula-stage" id="formula-stage"></div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <div class="rule-guide">
+    <span><b>1位</b>: ( カッコの中 )</span>
+    <span><b>2位</b>: × と ÷</span>
+    <span><b>3位</b>: + と -</span>
+    <span><b>同じ順位</b>: 左から順番に計算！</span>
+  </div>
+</div>
+
+<script>
+  // --- ゲーム設定・状態 ---
+  const INITIAL_TIME = 60.0;
+  const CLEAR_TIME_BONUS = 2.0;
+  const WRONG_TIME_PENALTY = 2.0;
+
+  let currentTree = null;
+  let score = 0;
+  let combo = 0;
+  let maxCombo = 0;
+  let solvedCount = 0;
+  let correctTaps = 0;
+  let totalTaps = 0;
+
+  let currentLevel = 'easy';
+  let timeLeft = INITIAL_TIME;
+  let timerInterval = null;
+  let isGameRunning = false;
+  let isTransitioning = false;
+  let lastMergedNodeId = null;
+
+  let nodeIdCounter = 1;
+  const nextId = (prefix) => `${prefix}_${nodeIdCounter++}`;
+  const PRECEDENCE = { "+": 1, "-": 1, "×": 2, "÷": 2 };
+  const LEVEL_NAMES = { easy: "初級", normal: "中級", hard: "上級" };
+
+  // DOM要素
+  const startScreenEl = document.getElementById('start-screen');
+  const resultScreenEl = document.getElementById('result-screen');
+  const stageEl = document.getElementById('formula-stage');
+  const feedbackEl = document.getElementById('feedback');
+  const scoreEl = document.getElementById('score');
+  const comboEl = document.getElementById('combo');
+  const timeTextEl = document.getElementById('time-text');
+  const timerBarEl = document.getElementById('timer-bar');
+  const levelBadgeEl = document.getElementById('level-badge');
+
+  // --- 1. 問題自動生成ロジック（木構造） ---
+  function generateRawTree(targetValue, depth, allowedOps) {
+    if (depth <= 0) {
+      return { id: nextId("num"), type: "number", value: targetValue };
+    }
+
+    const op = allowedOps[Math.floor(Math.random() * allowedOps.length)];
+    let leftVal, rightVal;
+
+    switch (op) {
+      case "+":
+        if (targetValue < 2) return generateRawTree(targetValue, 0, allowedOps);
+        leftVal = Math.floor(Math.random() * (targetValue - 1)) + 1;
+        rightVal = targetValue - leftVal;
+        break;
+
+      case "-":
+        rightVal = Math.floor(Math.random() * 9) + 1;
+        leftVal = targetValue + rightVal;
+        break;
+
+      case "×":
+        const divisors = [];
+        for (let i = 2; i <= Math.sqrt(targetValue); i++) {
+          if (targetValue % i === 0) divisors.push(i);
+        }
+        if (divisors.length === 0) {
+          return generateRawTree(targetValue, depth, allowedOps);
+        }
+        leftVal = divisors[Math.floor(Math.random() * divisors.length)];
+        rightVal = targetValue / leftVal;
+        if (Math.random() < 0.5) [leftVal, rightVal] = [rightVal, leftVal];
+        break;
+
+      case "÷":
+        rightVal = Math.floor(Math.random() * 7) + 2; // 2〜8
+        leftVal = targetValue * rightVal;
+        if (leftVal > 72) return generateRawTree(targetValue, depth, allowedOps);
+        break;
+    }
+
+    let leftDepth = 0;
+    let rightDepth = 0;
+    if (depth - 1 > 0) {
+      if (Math.random() < 0.5) {
+        leftDepth = depth - 1;
+      } else {
+        rightDepth = depth - 1;
+      }
+      if (depth >= 3 && Math.random() < 0.45) {
+        leftDepth = 1;
+        rightDepth = depth - 2;
+      }
+    }
+
+    return {
+      id: nextId("op"),
+      type: "operator",
+      op: op,
+      left: generateRawTree(leftVal, leftDepth, allowedOps),
+      right: generateRawTree(rightVal, rightDepth, allowedOps)
+    };
+  }
+
+  function createQuiz(level) {
+    const config = {
+      easy:   { depth: 2, ops: ["+", "-", "×", "÷"], needParens: false, needMixed: false },
+      normal: { depth: 2, ops: ["+", "-", "×", "÷"], needParens: true,  needMixed: true },
+      hard:   { depth: 3, ops: ["+", "-", "×", "÷"], needParens: null,  needMixed: true }
+    }[level];
+
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const target = Math.floor(Math.random() * 18) + 4;
+      const tree = generateRawTree(target, config.depth, config.ops);
+      const tokens = treeToTokens(tree);
+
+      const hasParens = tokens.some(t => t.type === "paren");
+      const opsInTree = tokens.filter(t => t.type === "operator").map(t => t.value);
+      const hasAddSub = opsInTree.some(o => o === "+" || o === "-");
+      const hasMulDiv = opsInTree.some(o => o === "×" || o === "÷");
+
+      if (config.needParens === false && hasParens) continue;
+      if (config.needParens === true && !hasParens) continue;
+      if (config.needMixed && !(hasAddSub && hasMulDiv)) continue;
+
+      return tree;
+    }
+
+    return generateRawTree(12, config.depth, config.ops);
+  }
+
+  // --- 2. 木構造 → 表示用トークン配列変換（厳密なカッコ判定） ---
+  function treeToTokens(node, parentOp = null, isRightChild = false) {
+    if (node.type === "number") {
+      return [{ type: "number", value: node.value, id: node.id }];
+    }
+
+    let needParens = false;
+    if (parentOp) {
+      const myPrec = PRECEDENCE[node.op];
+      const parentPrec = PRECEDENCE[parentOp];
+
+      if (myPrec < parentPrec) {
+        needParens = true;
+      }
+      if (myPrec === parentPrec && isRightChild) {
+        needParens = true;
+      }
+    }
+
+    const leftTokens = treeToTokens(node.left, node.op, false);
+    const rightTokens = treeToTokens(node.right, node.op, true);
+    const opToken = { type: "operator", value: node.op, id: node.id };
+
+    const combined = [...leftTokens, opToken, ...rightTokens];
+
+    if (needParens) {
+      return [
+        { type: "paren", value: "(" },
+        ...combined,
+        { type: "paren", value: ")" }
+      ];
+    }
+    return combined;
+  }
+
+  // --- 3. 今すぐ計算できる最優先演算子IDの取得 ---
+  function getComputableOperatorIds(node) {
+    if (node.type === "number") return [];
+
+    if (node.left.type === "number" && node.right.type === "number") {
+      return [node.id];
+    }
+
+    return [
+      ...getComputableOperatorIds(node.left),
+      ...getComputableOperatorIds(node.right)
+    ];
+  }
+
+  // --- 4. 正解した演算子ノードの合体・置換 ---
+  function collapseOperatorNode(node, targetOpId) {
+    if (node.type === "number") return node;
+
+    if (node.id === targetOpId) {
+      const a = node.left.value;
+      const b = node.right.value;
+      let result = 0;
+      if (node.op === "+") result = a + b;
+      if (node.op === "-") result = a - b;
+      if (node.op === "×") result = a * b;
+      if (node.op === "÷") result = a / b;
+
+      const newId = nextId("num");
+      lastMergedNodeId = newId;
+      return {
+        id: newId,
+        type: "number",
+        value: result,
+        formulaText: `${a} ${node.op} ${b} = ${result}`
+      };
+    }
+
+    return {
+      ...node,
+      left: collapseOperatorNode(node.left, targetOpId),
+      right: collapseOperatorNode(node.right, targetOpId)
+    };
+  }
+
+  // --- 5. ゲーム進行・タイマー制御 ---
+  function startGame() {
+    score = 0;
+    combo = 0;
+    maxCombo = 0;
+    solvedCount = 0;
+    correctTaps = 0;
+    totalTaps = 0;
+    timeLeft = INITIAL_TIME;
+    isGameRunning = true;
+
+    updateStats();
+    updateTimerUI();
+    levelBadgeEl.textContent = `難易度: ${LEVEL_NAMES[currentLevel]}`;
+
+    startScreenEl.classList.add('hidden');
+    resultScreenEl.classList.add('hidden');
+
+    startNextQuestion();
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      if (!isGameRunning) return;
+      timeLeft = Math.max(0, timeLeft - 0.1);
+      updateTimerUI();
+
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }, 100);
+  }
+
+  function endGame() {
+    isGameRunning = false;
+    clearInterval(timerInterval);
+
+    const accuracy = totalTaps > 0 ? Math.round((correctTaps / totalTaps) * 100) : 0;
+    let rank = "C";
+    if (score >= 3500 && accuracy >= 90) rank = "S";
+    else if (score >= 2200) rank = "A";
+    else if (score >= 1000) rank = "B";
+
+    document.getElementById('res-rank').textContent = `RANK ${rank}`;
+    document.getElementById('res-score').textContent = score.toLocaleString();
+    document.getElementById('res-solved').textContent = `${solvedCount} 問`;
+    document.getElementById('res-max-combo').textContent = maxCombo;
+    document.getElementById('res-accuracy').textContent = `${accuracy}%`;
+
+    syncDifficultyButtons();
+    resultScreenEl.classList.remove('hidden');
+  }
+
+  // タイム増減のアニメーション用ヘルパー
+  function triggerTimeEffect(type) {
+    timeTextEl.classList.remove("time-bonus", "time-penalty");
+    void timeTextEl.offsetWidth;
+    timeTextEl.classList.add(type);
+    setTimeout(() => timeTextEl.classList.remove(type), 300);
+  }
+
+  // 画面中央に「+2 sec」「-2 sec」を浮かび上がらせる演出
+  function showFloatingTime(text, type) {
+    const container = document.querySelector(".game-container");
+    const el = document.createElement("div");
+    el.className = `floating-time ${type}`;
+    el.textContent = text;
+    container.appendChild(el);
+
+    el.addEventListener("animationend", () => {
+      el.remove();
+    });
+  }
+
+  function updateTimerUI() {
+    timeTextEl.textContent = timeLeft.toFixed(1);
+    const pct = Math.min(100, (timeLeft / INITIAL_TIME) * 100);
+    timerBarEl.style.width = `${pct}%`;
+
+    if (timeLeft > 25) {
+      timerBarEl.style.backgroundColor = "var(--correct)";
+      timeTextEl.classList.remove("urgent");
+    } else if (timeLeft > 10) {
+      timerBarEl.style.backgroundColor = "var(--warning)";
+      timeTextEl.classList.remove("urgent");
+    } else {
+      timerBarEl.style.backgroundColor = "var(--wrong)";
+      timeTextEl.classList.add("urgent");
+    }
+  }
+
+  function render() {
+    stageEl.innerHTML = "";
+    const tokens = treeToTokens(currentTree);
+
+    tokens.forEach(token => {
+      const el = document.createElement("div");
+      el.classList.add("token");
+
+      if (token.type === "number") {
+        el.classList.add("token-number");
+        if (token.id === lastMergedNodeId) {
+          el.classList.add("merged");
+        }
+        el.textContent = token.value;
+      } else if (token.type === "paren") {
+        el.classList.add("token-paren");
+        el.textContent = token.value;
+      } else if (token.type === "operator") {
+        el.classList.add("token-operator");
+        el.textContent = token.value;
+        el.addEventListener("click", () => handleOperatorClick(token.id, el));
+      }
+
+      stageEl.appendChild(el);
+    });
+  }
+
+  function handleOperatorClick(clickedId, buttonEl) {
+    if (!isGameRunning || isTransitioning || currentTree.type === "number") return;
+
+    totalTaps++;
+    const validIds = getComputableOperatorIds(currentTree);
+
+    if (validIds.includes(clickedId)) {
+      // 正解
+      correctTaps++;
+      combo++;
+      if (combo > maxCombo) maxCombo = combo;
+      score += 100 + (combo * 15);
+      updateStats();
+
+      currentTree = collapseOperatorNode(currentTree, clickedId);
+      const mergedInfo = findNodeById(currentTree, lastMergedNodeId);
+
+      flashStage("flash-correct");
+      render();
+
+      if (currentTree.type === "number") {
+        // 1問クリア
+        solvedCount++;
+        isTransitioning = true;
+        timeLeft = Math.min(INITIAL_TIME, timeLeft + CLEAR_TIME_BONUS);
+        triggerTimeEffect("time-bonus");
+        showFloatingTime(`+${CLEAR_TIME_BONUS} sec`, "plus");
+        updateTimerUI();
+        setFeedback(`クリア！（答え: ${currentTree.value}）`, "success");
+
+        setTimeout(() => {
+          if (isGameRunning) startNextQuestion();
+        }, 700);
+      } else {
+        setFeedback(`OK! (${mergedInfo.formulaText})`, "success");
+      }
+    } else {
+      // 不正解
+      combo = 0;
+      timeLeft = Math.max(0, timeLeft - WRONG_TIME_PENALTY);
+      triggerTimeEffect("time-penalty");
+      showFloatingTime(`-${WRONG_TIME_PENALTY} sec`, "minus");
+      updateStats();
+      updateTimerUI();
+
+      buttonEl.classList.add("wrong-op");
+      setTimeout(() => buttonEl.classList.remove("wrong-op"), 350);
+
+      flashStage("flash-wrong");
+      setFeedback(`ミス！（優先順位と左からの順番を確認！）`, "error");
+
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }
+  }
+
+  function findNodeById(node, id) {
+    if (!node) return null;
+    if (node.id === id) return node;
+    if (node.type === "operator") {
+      return findNodeById(node.left, id) || findNodeById(node.right, id);
+    }
+    return null;
+  }
+
+  function flashStage(className) {
+    stageEl.classList.remove("flash-correct", "flash-wrong");
+    void stageEl.offsetWidth;
+    stageEl.classList.add(className);
+    setTimeout(() => stageEl.classList.remove(className), 350);
+  }
+
+  function setFeedback(text, type) {
+    feedbackEl.textContent = text;
+    feedbackEl.className = `feedback ${type}`;
+  }
+
+  function updateStats() {
+    scoreEl.textContent = score.toLocaleString();
+    comboEl.textContent = combo;
+  }
+
+  function startNextQuestion() {
+    isTransitioning = false;
+    lastMergedNodeId = null;
+    currentTree = createQuiz(currentLevel);
+    setFeedback("", "");
+    render();
+  }
+
+  // 難易度ボタンの同期
+  function syncDifficultyButtons() {
+    document.querySelectorAll(".diff-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.level === currentLevel);
+    });
+  }
+
+  document.querySelectorAll(".diff-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentLevel = btn.dataset.level;
+      syncDifficultyButtons();
+    });
+  });
+
+  document.getElementById("start-btn").addEventListener("click", startGame);
+  document.getElementById("retry-btn").addEventListener("click", startGame);
+</script>
+</body>
+</html>
