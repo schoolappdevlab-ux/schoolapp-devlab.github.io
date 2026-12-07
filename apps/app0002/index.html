@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>分数ハイ＆ロー・バトル（大きさ比べ瞬発トレーニング）</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --correct: #22c55e;
+      --warning: #eab308;
+      --wrong: #ef4444;
+      --gold: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 700px;
+      background-color: var(--card-bg);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #334155;
+    }
+
+    h1 {
+      font-size: 1.15rem;
+      margin: 0;
+      color: var(--accent);
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
+
+    .stat-box {
+      background: #0f172a;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+
+    .stat-box span {
+      color: var(--accent);
+      font-size: 1.05rem;
+    }
+
+    /* タイムバー */
+    .timer-wrapper {
+      margin-bottom: 16px;
+      background: #0f172a;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid #334155;
+    }
+
+    .timer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .time-display {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .timer-header .time-val {
+      color: #fff;
+      font-size: 1.9rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      transition: color 0.2s, transform 0.15s;
+      display: inline-block;
+    }
+
+    .timer-header .time-val.urgent {
+      color: var(--wrong);
+      text-shadow: 0 0 14px rgba(239, 68, 68, 0.7);
+      animation: pulseUrgent 0.5s infinite alternate;
+    }
+
+    .timer-header .time-val.time-bonus {
+      color: var(--correct);
+      transform: scale(1.25);
+    }
+
+    .timer-header .time-val.time-penalty {
+      color: var(--wrong);
+      transform: scale(1.25);
+    }
+
+    .timer-bar-bg {
+      width: 100%;
+      height: 10px;
+      background-color: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background-color: var(--correct);
+      transition: width 0.1s linear, background-color 0.3s;
+    }
+
+    @keyframes pulseUrgent {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.12); }
+    }
+
+    .instruction {
+      font-size: 0.98rem;
+      color: var(--text-muted);
+      margin: 0 0 16px;
+    }
+
+    .instruction strong {
+      color: #fff;
+    }
+
+    /* 左右の比較カード＆中央「＝」エリア */
+    .battle-arena {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .choice-card {
+      background: #0f172a;
+      border: 2px solid #334155;
+      border-radius: 18px;
+      min-height: 170px;
+      padding: 18px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 0 #020617;
+      transition: transform 0.12s, border-color 0.15s, background-color 0.15s;
+      color: var(--text-main);
+    }
+
+    .choice-card:hover:not(:disabled) {
+      border-color: var(--accent);
+      background-color: #132238;
+      transform: translateY(-3px);
+    }
+
+    .choice-card:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #020617;
+    }
+
+    .choice-card:disabled {
+      cursor: default;
+    }
+
+    .choice-card.win-flash {
+      border-color: var(--correct) !important;
+      background-color: rgba(34, 197, 94, 0.16) !important;
+      animation: popWin 0.3s ease;
+    }
+
+    .choice-card.lose-flash {
+      border-color: var(--wrong) !important;
+      background-color: rgba(239, 68, 68, 0.16) !important;
+      animation: shake 0.35s ease;
+    }
+
+    .card-tag {
+      font-size: 0.72rem;
+      font-weight: bold;
+      color: var(--text-muted);
+      background: rgba(148, 163, 184, 0.12);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    /* 分数・小数・帯分数表記 */
+    .value-display {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 84px;
+    }
+
+    .decimal-val {
+      font-size: 2.4rem;
+      font-weight: 900;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mixed-whole {
+      font-size: 2.3rem;
+      font-weight: 900;
+      color: #fff;
+      margin-right: 4px;
+    }
+
+    .fraction {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 1.95rem;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.05;
+    }
+
+    .fraction .num {
+      padding: 0 8px 3px;
+      border-bottom: 2.5px solid #e2e8f0;
+    }
+
+    .fraction .den {
+      padding: 3px 8px 0;
+    }
+
+    /* 中央「＝（等しい）」ボタン */
+    .equal-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 2px solid #475569;
+      color: var(--gold);
+      font-size: 1.8rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #020617;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: transform 0.12s, border-color 0.15s, background-color 0.15s;
+    }
+
+    .equal-btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      background-color: rgba(245, 158, 11, 0.15);
+      transform: translateY(-2px);
+    }
+
+    .equal-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #020617;
+    }
+
+    .equal-btn:disabled {
+      cursor: default;
+    }
+
+    .equal-btn.win-flash {
+      border-color: var(--correct) !important;
+      background-color: rgba(34, 197, 94, 0.25) !important;
+      color: var(--correct) !important;
+    }
+
+    .equal-btn.lose-flash {
+      border-color: var(--wrong) !important;
+      background-color: rgba(239, 68, 68, 0.25) !important;
+      color: var(--wrong) !important;
+    }
+
+    .equal-sub {
+      font-size: 0.62rem;
+      color: var(--text-muted);
+      font-weight: bold;
+      margin-top: -4px;
+    }
+
+    /* フィードバック・解説 */
+    .feedback {
+      min-height: 28px;
+      font-size: 0.96rem;
+      font-weight: bold;
+      margin-bottom: 14px;
+    }
+
+    .feedback.success { color: var(--correct); }
+    .feedback.error { color: var(--wrong); }
+
+    /* ヒントガイド */
+    .tip-guide {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tip-guide span b {
+      color: var(--accent);
+    }
+
+    /* 難易度ボタン */
+    .difficulty-bar {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .diff-btn {
+      background: #0f172a;
+      color: var(--text-muted);
+      border: 1px solid #334155;
+      padding: 8px 15px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+
+    .diff-btn:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .diff-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    /* オーバーレイ画面 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.96);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 28px;
+      z-index: 20;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      font-size: 1.75rem;
+      margin: 0 0 12px;
+      color: var(--accent);
+    }
+
+    .overlay p {
+      color: var(--text-muted);
+      max-width: 470px;
+      line-height: 1.65;
+      margin: 0 0 22px;
+      font-size: 0.95rem;
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 14px 36px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+      transition: transform 0.15s, background-color 0.15s;
+    }
+
+    .primary-btn:hover {
+      background: #7dd3fc;
+      transform: translateY(-2px);
+    }
+
+    .result-rank {
+      font-size: 3.2rem;
+      font-weight: 900;
+      color: var(--gold);
+      margin: 4px 0 14px;
+      text-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 22px;
+    }
+
+    .result-item {
+      background: var(--card-bg);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+
+    .result-item .label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .result-item .val {
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    /* タイム増減ポップアップ */
+    .floating-time {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      transform: translate(-50%, 0);
+      font-size: 2.5rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      pointer-events: none;
+      z-index: 30;
+      animation: floatBlurOut 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .floating-time.plus {
+      color: var(--correct);
+      text-shadow: 0 4px 16px rgba(34, 197, 94, 0.6), 0 0 4px #0f172a;
+    }
+
+    .floating-time.minus {
+      color: var(--wrong);
+      text-shadow: 0 4px 16px rgba(239, 68, 68, 0.6), 0 0 4px #0f172a;
+    }
+
+    @keyframes floatBlurOut {
+      0% { opacity: 0; filter: blur(4px); transform: translate(-50%, 40px) scale(0.75); }
+      30% { opacity: 1; filter: blur(0px); transform: translate(-50%, -8px) scale(1.2); }
+      60% { opacity: 0.95; filter: blur(0px); transform: translate(-50%, -16px) scale(1.1); }
+      100% { opacity: 0; filter: blur(14px); transform: translate(-50%, -32px) scale(1.4); }
+    }
+
+    @keyframes popWin {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-6px); }
+    }
+
+    @media (max-width: 520px) {
+      .battle-arena {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .equal-btn {
+        width: 100%;
+        height: 46px;
+        border-radius: 12px;
+        flex-direction: row;
+        gap: 8px;
+      }
+      .equal-sub {
+        margin-top: 0;
+        font-size: 0.78rem;
+      }
+      .choice-card {
+        min-height: 125px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-container">
+  <!-- スタート画面 -->
+  <div class="overlay" id="start-screen">
+    <h2>分数ハイ＆ロー・バトル</h2>
+    <p>
+      左右に表示される2つの数を見比べて、<br>
+      <strong>「大きい方（または等しい ＝）」</strong>を素早くタップしよう！<br>
+      制限時間は <strong>60秒</strong>。正解で <strong>+2.0秒</strong>、ミスで <strong>-2.0秒</strong>！
+    </p>
+    <div class="difficulty-bar" id="start-diff-bar">
+      <button class="diff-btn active" data-level="easy">初級（同分母・同分子・1/2）</button>
+      <button class="diff-btn" data-level="normal">中級（通分＆感覚比べ）</button>
+      <button class="diff-btn" data-level="hard">上級（分数 vs 小数・帯分数）</button>
+    </div>
+    <button class="primary-btn" id="start-btn">ゲームスタート</button>
+  </div>
+
+  <!-- リザルト画面 -->
+  <div class="overlay hidden" id="result-screen">
+    <h2>TIME UP!</h2>
+    <div class="result-rank" id="res-rank">RANK S</div>
+    <div class="result-grid">
+      <div class="result-item">
+        <div class="label">最終スコア</div>
+        <div class="val" id="res-score">0</div>
+      </div>
+      <div class="result-item">
+        <div class="label">クリア問題数</div>
+        <div class="val" id="res-solved">0 問</div>
+      </div>
+      <div class="result-item">
+        <div class="label">最大コンボ</div>
+        <div class="val" id="res-max-combo">0</div>
+      </div>
+      <div class="result-item">
+        <div class="label">タップ正答率</div>
+        <div class="val" id="res-accuracy">100%</div>
+      </div>
+    </div>
+    <div class="difficulty-bar" id="result-diff-bar">
+      <button class="diff-btn active" data-level="easy">初級</button>
+      <button class="diff-btn" data-level="normal">中級</button>
+      <button class="diff-btn" data-level="hard">上級</button>
+    </div>
+    <button class="primary-btn" id="retry-btn">もう一度挑戦する</button>
+  </div>
+
+  <!-- メイン画面 -->
+  <header>
+    <h1>⚖️ 分数ハイ＆ロー・バトル</h1>
+    <div class="stats">
+      <div class="stat-box">SCORE: <span id="score">0</span></div>
+      <div class="stat-box">COMBO: <span id="combo">0</span></div>
+    </div>
+  </header>
+
+  <div class="timer-wrapper">
+    <div class="timer-header">
+      <span id="level-badge">難易度: 初級</span>
+      <div class="time-display">
+        <span>TIME</span>
+        <span class="time-val" id="time-text">60.0</span>
+        <span>秒</span>
+      </div>
+    </div>
+    <div class="timer-bar-bg">
+      <div class="timer-bar-fill" id="timer-bar"></div>
+    </div>
+  </div>
+
+  <p class="instruction"><strong>大きい方</strong>（同じ大きさなら <strong>＝</strong>）をタップしよう！</p>
+
+  <div class="battle-arena">
+    <button class="choice-card" id="left-btn" data-choice="left">
+      <span class="card-tag">LEFT</span>
+      <div class="value-display" id="left-display"></div>
+    </button>
+
+    <button class="equal-btn" id="equal-btn" data-choice="equal" aria-label="等しい">
+      <span>＝</span>
+      <span class="equal-sub">等しい</span>
+    </button>
+
+    <button class="choice-card" id="right-btn" data-choice="right">
+      <span class="card-tag">RIGHT</span>
+      <div class="value-display" id="right-display"></div>
+    </button>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <div class="tip-guide">
+    <span><b>コツ①</b>: 分子が同じなら分母が小さい方が大</span>
+    <span><b>コツ②</b>: 1/2（半分）より大きいか小さいか</span>
+    <span><b>コツ③</b>: 小数は分数（3/5＝0.6）に直して比較</span>
+  </div>
+</div>
+
+<script>
+  // --- ゲーム設定・状態 ---
+  const INITIAL_TIME = 60.0;
+  const CLEAR_TIME_BONUS = 2.0;
+  const WRONG_TIME_PENALTY = 2.0;
+  const LEVEL_NAMES = { easy: "初級", normal: "中級", hard: "上級" };
+
+  let currentLevel = "easy";
+  let timeLeft = INITIAL_TIME;
+  let timerInterval = null;
+  let isGameRunning = false;
+  let isTransitioning = false;
+
+  let score = 0;
+  let combo = 0;
+  let maxCombo = 0;
+  let solvedCount = 0;
+  let correctTaps = 0;
+  let totalTaps = 0;
+
+  // 現在の問題データ
+  let currentQuestion = null;
+
+  // DOM要素
+  const startScreenEl = document.getElementById("start-screen");
+  const resultScreenEl = document.getElementById("result-screen");
+  const leftBtnEl = document.getElementById("left-btn");
+  const rightBtnEl = document.getElementById("right-btn");
+  const equalBtnEl = document.getElementById("equal-btn");
+  const leftDisplayEl = document.getElementById("left-display");
+  const rightDisplayEl = document.getElementById("right-display");
+  const feedbackEl = document.getElementById("feedback");
+  const scoreEl = document.getElementById("score");
+  const comboEl = document.getElementById("combo");
+  const timeTextEl = document.getElementById("time-text");
+  const timerBarEl = document.getElementById("timer-bar");
+  const levelBadgeEl = document.getElementById("level-badge");
+
+  // --- 1. 問題生成ロジック ---
+  function gcd(a, b) {
+    a = Math.abs(a);
+    b = Math.abs(b);
+    return b === 0 ? a : gcd(b, a % b);
+  }
+
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function pickOne(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  // item 形式: { kind: 'fraction' | 'mixed' | 'decimal', num, den, whole, dec, label, value }
+  function makeFractionItem(num, den) {
+    return {
+      kind: "fraction",
+      num,
+      den,
+      value: num / den,
+      label: `${num}/${den}`
+    };
+  }
+
+  function makeMixedItem(whole, num, den) {
+    return {
+      kind: "mixed",
+      whole,
+      num,
+      den,
+      value: whole + num / den,
+      label: `${whole}と${num}/${den}`
+    };
+  }
+
+  function makeDecimalItem(dec) {
+    const rounded = Number(dec.toFixed(3));
+    return {
+      kind: "decimal",
+      dec: rounded,
+      value: rounded,
+      label: String(rounded)
+    };
+  }
+
+  function createQuestion(level) {
+    let left, right, reason;
+
+    if (level === "easy") {
+      const pattern = pickOne(["sameDen", "sameNum", "halfBench", "equalFrac"]);
+      if (pattern === "sameDen") {
+        const den = pickOne([3, 4, 5, 6, 7, 8, 9]);
+        const n1 = randInt(1, den - 1);
+        let n2 = randInt(1, den - 1);
+        if (n1 === n2) n2 = n1 === 1 ? 2 : n1 - 1;
+        left = makeFractionItem(n1, den);
+        right = makeFractionItem(n2, den);
+        reason = `分母が同じときは分子が大きい方が大（${n1}/${den} と ${n2}/${den}）`;
+      } else if (pattern === "sameNum") {
+        const num = pickOne([1, 2, 3, 4]);
+        const d1 = pickOne([3, 4, 5, 6, 7, 8, 9, 10]);
+        let d2 = pickOne([3, 4, 5, 6, 7, 8, 9, 10]);
+        if (d1 === d2) d2 = d1 === 3 ? 5 : 3;
+        left = makeFractionItem(num, d1);
+        right = makeFractionItem(num, d2);
+        reason = `分子が同じときは分母が小さい方が大（${num}/${d1} と ${num}/${d2}）`;
+      } else if (pattern === "halfBench") {
+        const den = pickOne([3, 4, 5, 6, 7, 8, 10]);
+        const smallNum = randInt(1, Math.floor((den - 1) / 2));
+        const largeNum = randInt(Math.ceil((den + 1) / 2), den - 1);
+        const fSmall = makeFractionItem(smallNum, den);
+        const fLarge = makeFractionItem(largeNum, den);
+        if (Math.random() < 0.5) {
+          left = fLarge;
+          right = fSmall;
+        } else {
+          left = fSmall;
+          right = fLarge;
+        }
+        reason = `1/2（半分）を基準に比べるとわかりやすい！`;
+      } else {
+        const baseNum = randInt(1, 3);
+        const baseDen = randInt(baseNum + 1, 5);
+        const mult = pickOne([2, 3]);
+        const a = makeFractionItem(baseNum, baseDen);
+        const b = makeFractionItem(baseNum * mult, baseDen * mult);
+        if (Math.random() < 0.5) {
+          left = a;
+          right = b;
+        } else {
+          left = b;
+          right = a;
+        }
+        reason = `約分すると同じ大きさ（${baseNum}/${baseDen}）になる！`;
+      }
+    } else if (level === "normal") {
+      const pattern = pickOne(["crossCompare", "halfVsCross", "equalFrac"]);
+      if (pattern === "crossCompare") {
+        // 例: 3/7 と 4/9 のような通分・比較問題
+        const pairs = [
+          [3, 7, 4, 9],
+          [2, 5, 3, 7],
+          [3, 8, 4, 9],
+          [5, 8, 4, 7],
+          [2, 3, 5, 8],
+          [3, 5, 4, 7],
+          [5, 6, 7, 9],
+          [4, 5, 7, 9]
+        ];
+        const [n1, d1, n2, d2] = pickOne(pairs);
+        left = makeFractionItem(n1, d1);
+        right = makeFractionItem(n2, d2);
+        reason = `通分または1/2との比較で確認しよう（${n1}/${d1} ≈ ${(n1 / d1).toFixed(2)}, ${n2}/${d2} ≈ ${(n2 / d2).toFixed(2)}）`;
+      } else if (pattern === "halfVsCross") {
+        const d1 = pickOne([5, 7, 8, 9, 11]);
+        const n1 = Math.floor(d1 / 2); // 1/2 よりわずかに小さい
+        const d2 = pickOne([3, 5, 7, 9, 11]);
+        const n2 = Math.ceil(d2 / 2);  // 1/2 よりわずかに大きい
+        const a = makeFractionItem(n1, d1);
+        const b = makeFractionItem(n2, d2);
+        if (Math.random() < 0.5) {
+          left = b;
+          right = a;
+        } else {
+          left = a;
+          right = b;
+        }
+        reason = `1/2より大きいか小さいかで即断できる！（${n1}/${d1} < 1/2 < ${n2}/${d2}）`;
+      } else {
+        const baseNum = randInt(2, 4);
+        const baseDen = randInt(baseNum + 1, 7);
+        const mult = pickOne([2, 3]);
+        const a = makeFractionItem(baseNum, baseDen);
+        const b = makeFractionItem(baseNum * mult, baseDen * mult);
+        if (Math.random() < 0.5) {
+          left = a;
+          right = b;
+        } else {
+          left = b;
+          right = a;
+        }
+        reason = `通分・約分すると等しい分数（${baseNum}/${baseDen}）になる！`;
+      }
+    } else {
+      // 上級：分数 vs 小数、帯分数、等しい分数・小数
+      const pattern = pickOne(["fracVsDec", "equalFracDec", "mixedCompare"]);
+      if (pattern === "fracVsDec") {
+        // 例: 3/5 と 0.65 など
+        const cases = [
+          [makeFractionItem(3, 5), makeDecimalItem(0.65)],
+          [makeFractionItem(3, 4), makeDecimalItem(0.72)],
+          [makeFractionItem(1, 4), makeDecimalItem(0.3)],
+          [makeFractionItem(2, 5), makeDecimalItem(0.35)],
+          [makeFractionItem(7, 10), makeDecimalItem(0.68)],
+          [makeFractionItem(1, 8), makeDecimalItem(0.15)],
+          [makeFractionItem(5, 8), makeDecimalItem(0.6)],
+          [makeFractionItem(4, 5), makeDecimalItem(0.85)]
+        ];
+        const [a, b] = pickOne(cases);
+        if (Math.random() < 0.5) {
+          left = a;
+          right = b;
+        } else {
+          left = b;
+          right = a;
+        }
+        reason = `小数に直すと比べやすい（${a.label} = ${a.value}, ${b.label} = ${b.value}）`;
+      } else if (pattern === "equalFracDec") {
+        const eqPairs = [
+          [makeFractionItem(1, 2), makeDecimalItem(0.5)],
+          [makeFractionItem(1, 4), makeDecimalItem(0.25)],
+          [makeFractionItem(3, 4), makeDecimalItem(0.75)],
+          [makeFractionItem(1, 5), makeDecimalItem(0.2)],
+          [makeFractionItem(3, 5), makeDecimalItem(0.6)],
+          [makeFractionItem(4, 5), makeDecimalItem(0.8)],
+          [makeFractionItem(1, 8), makeDecimalItem(0.125)]
+        ];
+        const [a, b] = pickOne(eqPairs);
+        if (Math.random() < 0.5) {
+          left = a;
+          right = b;
+        } else {
+          left = b;
+          right = a;
+        }
+        reason = `実は同じ大きさ！（${a.label} ＝ ${b.label} ＝ ${a.value}）`;
+      } else {
+        const w1 = randInt(1, 2);
+        const d1 = pickOne([3, 4, 5]);
+        const n1 = randInt(1, d1 - 1);
+        let w2 = w1;
+        let d2 = pickOne([3, 4, 5]);
+        let n2 = randInt(1, d2 - 1);
+        if (Math.random() < 0.45) w2 = w1 + (Math.random() < 0.5 ? 1 : -1);
+        if (w2 < 1) w2 = 1;
+        left = makeMixedItem(w1, n1, d1);
+        right = makeMixedItem(w2, n2, d2);
+        reason = `整数部分を先に比べると速い！（${left.label} ≈ ${left.value.toFixed(2)}, ${right.label} ≈ ${right.value.toFixed(2)}）`;
+      }
+    }
+
+    // 正解判定（浮動小数点誤差を考慮）
+    const diff = left.value - right.value;
+    let answer = "equal";
+    if (Math.abs(diff) < 1e-9) {
+      answer = "equal";
+    } else if (diff > 0) {
+      answer = "left";
+    } else {
+      answer = "right";
+    }
+
+    return { left, right, answer, reason };
+  }
+
+  // --- 2. 描画ロジック ---
+  function renderItem(containerEl, item) {
+    if (item.kind === "decimal") {
+      containerEl.innerHTML = `<span class="decimal-val">${item.dec}</span>`;
+    } else if (item.kind === "mixed") {
+      containerEl.innerHTML = `
+        <span class="mixed-whole">${item.whole}</span>
+        <span class="fraction">
+          <span class="num">${item.num}</span>
+          <span class="den">${item.den}</span>
+        </span>
+      `;
+    } else {
+      containerEl.innerHTML = `
+        <span class="fraction">
+          <span class="num">${item.num}</span>
+          <span class="den">${item.den}</span>
+        </span>
+      `;
+    }
+  }
+
+  function startNextQuestion() {
+    isTransitioning = false;
+    setButtonsDisabled(false);
+    clearFlashClasses();
+    setFeedback("", "");
+
+    currentQuestion = createQuestion(currentLevel);
+    renderItem(leftDisplayEl, currentQuestion.left);
+    renderItem(rightDisplayEl, currentQuestion.right);
+  }
+
+  function setButtonsDisabled(disabled) {
+    leftBtnEl.disabled = disabled;
+    rightBtnEl.disabled = disabled;
+    equalBtnEl.disabled = disabled;
+  }
+
+  function clearFlashClasses() {
+    [leftBtnEl, rightBtnEl, equalBtnEl].forEach((el) => {
+      el.classList.remove("win-flash", "lose-flash");
+    });
+  }
+
+  function getChoiceButton(choice) {
+    if (choice === "left") return leftBtnEl;
+    if (choice === "right") return rightBtnEl;
+    return equalBtnEl;
+  }
+
+  // --- 3. 回答ハンドラ ---
+  function handleChoice(userChoice) {
+    if (!isGameRunning || isTransitioning || !currentQuestion) return;
+
+    totalTaps++;
+    const isCorrect = userChoice === currentQuestion.answer;
+    const clickedEl = getChoiceButton(userChoice);
+    const correctEl = getChoiceButton(currentQuestion.answer);
+
+    if (isCorrect) {
+      isTransitioning = true;
+      setButtonsDisabled(true);
+      correctTaps++;
+      combo++;
+      if (combo > maxCombo) maxCombo = combo;
+
+      const gained = 100 + combo * 15;
+      score += gained;
+      timeLeft = Math.min(INITIAL_TIME, timeLeft + CLEAR_TIME_BONUS);
+
+      updateStats();
+      updateTimerUI();
+      triggerTimeEffect("time-bonus");
+      showFloatingTime(`+${CLEAR_TIME_BONUS.toFixed(1)} sec`, "plus");
+
+      clickedEl.classList.add("win-flash");
+      setFeedback(`正解！+${gained}点（${currentQuestion.reason}）`, "success");
+
+      setTimeout(() => {
+        if (isGameRunning) startNextQuestion();
+      }, 650);
+    } else {
+      combo = 0;
+      timeLeft = Math.max(0, timeLeft - WRONG_TIME_PENALTY);
+
+      updateStats();
+      updateTimerUI();
+      triggerTimeEffect("time-penalty");
+      showFloatingTime(`-${WRONG_TIME_PENALTY.toFixed(1)} sec`, "minus");
+
+      clickedEl.classList.add("lose-flash");
+      correctEl.classList.add("win-flash");
+      setFeedback(`ミス！${currentQuestion.reason}`, "error");
+
+      setTimeout(() => {
+        if (isGameRunning && !isTransitioning) {
+          clearFlashClasses();
+        }
+      }, 450);
+
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }
+  }
+
+  leftBtnEl.addEventListener("click", () => handleChoice("left"));
+  rightBtnEl.addEventListener("click", () => handleChoice("right"));
+  equalBtnEl.addEventListener("click", () => handleChoice("equal"));
+
+  // キーボード操作（ArrowLeft / ArrowRight / ArrowDown または Space）
+  document.addEventListener("keydown", (e) => {
+    if (!isGameRunning) return;
+    if (e.code === "ArrowLeft") {
+      e.preventDefault();
+      handleChoice("left");
+    } else if (e.code === "ArrowRight") {
+      e.preventDefault();
+      handleChoice("right");
+    } else if (e.code === "ArrowDown") {
+      e.preventDefault();
+      handleChoice("equal");
+    }
+  });
+
+  // --- 4. ゲーム進行・タイマー管理 ---
+  function startGame() {
+    score = 0;
+    combo = 0;
+    maxCombo = 0;
+    solvedCount = 0;
+    correctTaps = 0;
+    totalTaps = 0;
+    timeLeft = INITIAL_TIME;
+    isGameRunning = true;
+
+    updateStats();
+    updateTimerUI();
+    levelBadgeEl.textContent = `難易度: ${LEVEL_NAMES[currentLevel]}`;
+
+    startScreenEl.classList.add("hidden");
+    resultScreenEl.classList.add("hidden");
+
+    startNextQuestion();
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      if (!isGameRunning) return;
+      timeLeft = Math.max(0, timeLeft - 0.1);
+      updateTimerUI();
+
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }, 100);
+  }
+
+  function endGame() {
+    isGameRunning = false;
+    clearInterval(timerInterval);
+
+    const accuracy = totalTaps > 0 ? Math.round((correctTaps / totalTaps) * 100) : 0;
+    let rank = "C";
+    if (score >= 3200 && accuracy >= 88) rank = "S";
+    else if (score >= 2000) rank = "A";
+    else if (score >= 1000) rank = "B";
+
+    document.getElementById("res-rank").textContent = `RANK ${rank}`;
+    document.getElementById("res-score").textContent = score.toLocaleString();
+    document.getElementById("res-solved").textContent = `${correctTaps} 問`;
+    document.getElementById("res-max-combo").textContent = maxCombo;
+    document.getElementById("res-accuracy").textContent = `${accuracy}%`;
+
+    syncDifficultyButtons();
+    resultScreenEl.classList.remove("hidden");
+  }
+
+  function triggerTimeEffect(type) {
+    timeTextEl.classList.remove("time-bonus", "time-penalty");
+    void timeTextEl.offsetWidth;
+    timeTextEl.classList.add(type);
+    setTimeout(() => timeTextEl.classList.remove(type), 300);
+  }
+
+  function showFloatingTime(text, type) {
+    const container = document.querySelector(".game-container");
+    const el = document.createElement("div");
+    el.className = `floating-time ${type}`;
+    el.textContent = text;
+    container.appendChild(el);
+    el.addEventListener("animationend", () => el.remove());
+  }
+
+  function updateTimerUI() {
+    timeTextEl.textContent = timeLeft.toFixed(1);
+    const pct = Math.min(100, (timeLeft / INITIAL_TIME) * 100);
+    timerBarEl.style.width = `${pct}%`;
+
+    if (timeLeft > 25) {
+      timerBarEl.style.backgroundColor = "var(--correct)";
+      timeTextEl.classList.remove("urgent");
+    } else if (timeLeft > 10) {
+      timerBarEl.style.backgroundColor = "var(--warning)";
+      timeTextEl.classList.remove("urgent");
+    } else {
+      timerBarEl.style.backgroundColor = "var(--wrong)";
+      timeTextEl.classList.add("urgent");
+    }
+  }
+
+  function setFeedback(text, type) {
+    feedbackEl.textContent = text;
+    feedbackEl.className = `feedback ${type}`;
+  }
+
+  function updateStats() {
+    scoreEl.textContent = score.toLocaleString();
+    comboEl.textContent = combo;
+  }
+
+  function syncDifficultyButtons() {
+    document.querySelectorAll(".diff-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.level === currentLevel);
+    });
+  }
+
+  document.querySelectorAll(".diff-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentLevel = btn.dataset.level;
+      syncDifficultyButtons();
+    });
+  });
+
+  document.getElementById("start-btn").addEventListener("click", startGame);
+  document.getElementById("retry-btn").addEventListener("click", startGame);
+</script>
+</body>
+</html>
