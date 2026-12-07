@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>分数スナイパー・ディフェンス（自然破壊兵器を破壊せよ！）</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --correct: #22c55e;
+      --warning: #eab308;
+      --wrong: #ef4444;
+      --scope-green: #10b981;
+      --target-amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 700px;
+      background-color: var(--card-bg);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #334155;
+    }
+
+    h1 {
+      font-size: 1.15rem;
+      margin: 0;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
+
+    .stat-box {
+      background: #0f172a;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+
+    .stat-box span {
+      color: var(--accent);
+      font-size: 1.05rem;
+    }
+
+    /* タイムバー */
+    .timer-wrapper {
+      margin-bottom: 16px;
+      background: #0f172a;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid #334155;
+    }
+
+    .timer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .time-display {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .timer-header .time-val {
+      color: #fff;
+      font-size: 1.9rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      transition: color 0.2s, transform 0.15s;
+      display: inline-block;
+    }
+
+    .timer-header .time-val.urgent {
+      color: var(--wrong);
+      text-shadow: 0 0 14px rgba(239, 68, 68, 0.7);
+      animation: pulseUrgent 0.5s infinite alternate;
+    }
+
+    .timer-header .time-val.time-bonus {
+      color: var(--correct);
+      transform: scale(1.25);
+    }
+
+    .timer-header .time-val.time-penalty {
+      color: var(--wrong);
+      transform: scale(1.25);
+    }
+
+    .timer-bar-bg {
+      width: 100%;
+      height: 10px;
+      background-color: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background-color: var(--correct);
+      transition: width 0.1s linear, background-color 0.3s;
+    }
+
+    @keyframes pulseUrgent {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.12); }
+    }
+
+    /* ターゲット分数表示パネル */
+    .mission-panel {
+      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+      border: 1px solid #1d4ed8;
+      border-radius: 14px;
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mission-text {
+      text-align: left;
+    }
+
+    .mission-label {
+      font-size: 0.78rem;
+      color: #93c5fd;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+    }
+
+    .weapon-name {
+      font-size: 1rem;
+      font-weight: bold;
+      color: #fff;
+      margin-top: 2px;
+    }
+
+    .fraction-target-box {
+      background: #0f172a;
+      border: 2px solid var(--target-amber);
+      border-radius: 12px;
+      padding: 6px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.2);
+    }
+
+    .fraction-target-box .prefix {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: bold;
+    }
+
+    /* 分数の縦書き表示 */
+    .fraction {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--target-amber);
+      line-height: 1.05;
+    }
+
+    .fraction .num {
+      padding: 0 6px 2px;
+      border-bottom: 2px solid var(--target-amber);
+    }
+
+    .fraction .den {
+      padding: 2px 6px 0;
+    }
+
+    .mixed-whole {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--target-amber);
+      margin-right: 2px;
+    }
+
+    /* 中央スコープ画面 */
+    .scope-stage {
+      position: relative;
+      height: 195px;
+      background: radial-gradient(circle at center, #064e3b 0%, #022c22 55%, #020617 100%);
+      border-radius: 16px;
+      border: 2px solid #334155;
+      margin-bottom: 14px;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .scope-stage.flash-hit {
+      border-color: var(--correct);
+      box-shadow: inset 0 0 30px rgba(34, 197, 94, 0.45);
+    }
+
+    .scope-stage.flash-miss {
+      border-color: var(--wrong);
+      animation: shake 0.35s ease;
+    }
+
+    /* スコープ内の地形・グリッド線 */
+    .scope-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(16, 185, 129, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(16, 185, 129, 0.12) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+    }
+
+    .scope-horizon {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 36px;
+      height: 2px;
+      background: rgba(16, 185, 129, 0.35);
+    }
+
+    /* 特殊放射線によるジャミング（走査線＆ノイズ演出） */
+    .radiation-jamming {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(168, 85, 247, 0.08) 0px,
+        rgba(168, 85, 247, 0.08) 2px,
+        transparent 2px,
+        transparent 6px
+      );
+      animation: jamScan 1.8s linear infinite;
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.25s;
+    }
+
+    .radiation-jamming.cleared {
+      opacity: 0;
+    }
+
+    @keyframes jamScan {
+      0% { background-position: 0 0; }
+      100% { background-position: 0 24px; }
+    }
+
+    .jamming-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(88, 28, 135, 0.85);
+      border: 1px solid #c084fc;
+      color: #f3e8ff;
+      font-size: 0.72rem;
+      font-weight: bold;
+      padding: 3px 12px;
+      border-radius: 999px;
+      z-index: 3;
+      white-space: nowrap;
+      letter-spacing: 0.5px;
+      animation: pulseJam 1.2s ease-in-out infinite alternate;
+      transition: opacity 0.2s;
+    }
+
+    .jamming-badge.hidden {
+      opacity: 0;
+    }
+
+    @keyframes pulseJam {
+      0% { opacity: 0.7; }
+      100% { opacity: 1; }
+    }
+
+    /* スコープ内の自然破壊兵器（通常時はステルス状態・発射時に可視化） */
+    .enemy-weapon-wrapper {
+      position: absolute;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      z-index: 2;
+    }
+
+    .enemy-weapon-wrapper.revealed {
+      visibility: visible;
+      opacity: 1;
+      animation: decloakPop 0.28s ease-out forwards;
+    }
+
+    @keyframes decloakPop {
+      0% { opacity: 0; filter: brightness(2.5) blur(4px); }
+      100% { opacity: 1; filter: brightness(1) blur(0); }
+    }
+
+    .enemy-weapon-svg {
+      width: 84px;
+      height: 84px;
+      filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.75));
+    }
+
+    .enemy-weapon-wrapper.destroyed .enemy-weapon-svg {
+      animation: explodeOut 0.55s ease 0.15s forwards;
+    }
+
+    .weapon-tag {
+      font-size: 0.7rem;
+      background: rgba(239, 68, 68, 0.9);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: bold;
+      margin-bottom: 4px;
+      white-space: nowrap;
+    }
+
+    @keyframes explodeOut {
+      0% { transform: scale(1); opacity: 1; filter: brightness(2); }
+      50% { transform: scale(1.5) rotate(12deg); opacity: 0.9; }
+      100% { transform: scale(0.2) rotate(-20deg); opacity: 0; }
+    }
+
+    /* 中央固定のレティクル（照準円） */
+    .reticle {
+      position: relative;
+      width: 146px;
+      height: 146px;
+      border: 2px solid rgba(56, 189, 248, 0.75);
+      border-radius: 50%;
+      box-shadow: 0 0 0 999px rgba(2, 6, 23, 0.45), inset 0 0 16px rgba(56, 189, 248, 0.25);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .reticle::before,
+    .reticle::after {
+      content: "";
+      position: absolute;
+      background: rgba(56, 189, 248, 0.65);
+    }
+
+    .reticle::before {
+      top: 50%;
+      left: -14px;
+      right: -14px;
+      height: 1.5px;
+      transform: translateY(-50%);
+    }
+
+    .reticle::after {
+      left: 50%;
+      top: -14px;
+      bottom: -14px;
+      width: 1.5px;
+      transform: translateX(-50%);
+    }
+
+    .reticle-center-dot {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      background: var(--wrong);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 8px var(--wrong);
+    }
+
+    .scope-hud-left {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      font-size: 0.72rem;
+      color: var(--scope-green);
+      font-family: monospace;
+      text-align: left;
+      z-index: 3;
+      line-height: 1.4;
+    }
+
+    .scope-hud-right {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-size: 0.72rem;
+      color: #c084fc;
+      font-family: monospace;
+      text-align: right;
+      z-index: 3;
+      line-height: 1.4;
+    }
+
+    /* レーザー発射エフェクト */
+    .laser-beam {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(56, 189, 248, 0.9) 0%, rgba(34, 197, 94, 0.4) 35%, transparent 70%);
+      z-index: 4;
+      pointer-events: none;
+      animation: laserFlash 0.35s ease-out forwards;
+    }
+
+    @keyframes laserFlash {
+      0% { opacity: 1; transform: scale(0.4); }
+      100% { opacity: 0; transform: scale(1.4); }
+    }
+
+    /* 下部：数直線＆スライダーコントロールエリア */
+    .control-panel {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 16px 20px 18px;
+      margin-bottom: 12px;
+    }
+
+    .number-line-container {
+      position: relative;
+      padding: 12px 10px 26px;
+      margin-bottom: 10px;
+    }
+
+    .number-line-track {
+      position: relative;
+      height: 6px;
+      background: #475569;
+      border-radius: 999px;
+      width: 100%;
+    }
+
+    .ticks-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .tick {
+      position: absolute;
+      top: -6px;
+      width: 2px;
+      height: 18px;
+      background: #94a3b8;
+      transform: translateX(-50%);
+    }
+
+    .tick.major {
+      top: -9px;
+      width: 3px;
+      height: 24px;
+      background: #f8fafc;
+    }
+
+    .tick-label {
+      position: absolute;
+      top: 22px;
+      transform: translateX(-50%);
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: #f8fafc;
+    }
+
+    /* ミス時・ヒット時に正解位置を示すマーカー */
+    .true-pos-marker {
+      position: absolute;
+      top: -14px;
+      width: 4px;
+      height: 34px;
+      background: var(--correct);
+      box-shadow: 0 0 10px var(--correct);
+      transform: translateX(-50%);
+      z-index: 3;
+      display: none;
+    }
+
+    .true-pos-marker::after {
+      content: "正解";
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.68rem;
+      font-weight: bold;
+      color: var(--correct);
+      white-space: nowrap;
+    }
+
+    /* スライダー（レンジ入力） */
+    input[type="range"].aim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      position: absolute;
+      top: -13px;
+      left: 0;
+      width: 100%;
+      height: 32px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+      z-index: 4;
+    }
+
+    input[type="range"].aim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #0f172a;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+      cursor: grab;
+      transition: transform 0.1s;
+    }
+
+    input[type="range"].aim-slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.18);
+      background: #7dd3fc;
+    }
+
+    input[type="range"].aim-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #0f172a;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+      cursor: grab;
+    }
+
+    .action-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .aim-hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: left;
+    }
+
+    .fire-btn {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: #fff;
+      border: none;
+      padding: 12px 32px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #7f1d1d, 0 8px 20px rgba(239, 68, 68, 0.4);
+      transition: transform 0.1s, box-shadow 0.1s;
+      white-space: nowrap;
+    }
+
+    .fire-btn:hover {
+      background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
+      transform: translateY(-1px);
+    }
+
+    .fire-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #7f1d1d;
+    }
+
+    .fire-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .feedback {
+      min-height: 24px;
+      font-size: 0.95rem;
+      font-weight: bold;
+    }
+
+    .feedback.success { color: var(--correct); }
+    .feedback.good { color: var(--accent); }
+    .feedback.error { color: var(--wrong); }
+
+    /* 難易度ボタン */
+    .difficulty-bar {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .diff-btn {
+      background: #0f172a;
+      color: var(--text-muted);
+      border: 1px solid #334155;
+      padding: 8px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+
+    .diff-btn:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .diff-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    /* オーバーレイ画面 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.96);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 28px;
+      z-index: 20;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      font-size: 1.75rem;
+      margin: 0 0 12px;
+      color: var(--accent);
+    }
+
+    .overlay p {
+      color: var(--text-muted);
+      max-width: 480px;
+      line-height: 1.65;
+      margin: 0 0 22px;
+      font-size: 0.95rem;
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 14px 36px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+      transition: transform 0.15s, background-color 0.15s;
+    }
+
+    .primary-btn:hover {
+      background: #7dd3fc;
+      transform: translateY(-2px);
+    }
+
+    .result-rank {
+      font-size: 3.2rem;
+      font-weight: 900;
+      color: var(--target-amber);
+      margin: 4px 0 14px;
+      text-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 22px;
+    }
+
+    .result-item {
+      background: var(--card-bg);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+
+    .result-item .label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .result-item .val {
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    /* タイム増減ポップアップ */
+    .floating-time {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      transform: translate(-50%, 0);
+      font-size: 2.5rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      pointer-events: none;
+      z-index: 30;
+      animation: floatBlurOut 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .floating-time.plus {
+      color: var(--correct);
+      text-shadow: 0 4px 16px rgba(34, 197, 94, 0.6), 0 0 4px #0f172a;
+    }
+
+    .floating-time.minus {
+      color: var(--wrong);
+      text-shadow: 0 4px 16px rgba(239, 68, 68, 0.6), 0 0 4px #0f172a;
+    }
+
+    @keyframes floatBlurOut {
+      0% { opacity: 0; filter: blur(4px); transform: translate(-50%, 40px) scale(0.75); }
+      30% { opacity: 1; filter: blur(0px); transform: translate(-50%, -8px) scale(1.2); }
+      60% { opacity: 0.95; filter: blur(0px); transform: translate(-50%, -16px) scale(1.1); }
+      100% { opacity: 0; filter: blur(14px); transform: translate(-50%, -32px) scale(1.4); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-6px); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-container">
+  <!-- スタート画面 -->
+  <div class="overlay" id="start-screen">
+    <h2>分数スナイパー・ディフェンス</h2>
+    <p>
+      宇宙人の<strong>「自然破壊兵器」</strong>は特殊な放射線で姿を隠している！<br>
+      数直線スライダー（初期位置 0）を動かし、<strong>指示された分数の位置</strong>を予測して<br>
+      <strong>「発射」</strong>ボタンで光学迷彩を打ち破り破壊しよう！
+    </p>
+    <div class="difficulty-bar" id="start-diff-bar">
+      <button class="diff-btn active" data-level="easy">初級（0〜1・目盛りヒントあり）</button>
+      <button class="diff-btn" data-level="normal">中級（0〜1・目盛り少なめ）</button>
+      <button class="diff-btn" data-level="hard">上級（0〜2・帯分数＆目盛りなし）</button>
+    </div>
+    <button class="primary-btn" id="start-btn">防衛ミッション開始</button>
+  </div>
+
+  <!-- リザルト画面 -->
+  <div class="overlay hidden" id="result-screen">
+    <h2>MISSION COMPLETE!</h2>
+    <div class="result-rank" id="res-rank">RANK S</div>
+    <div class="result-grid">
+      <div class="result-item">
+        <div class="label">防衛スコア</div>
+        <div class="val" id="res-score">0</div>
+      </div>
+      <div class="result-item">
+        <div class="label">破壊した兵器数</div>
+        <div class="val" id="res-solved">0 基</div>
+      </div>
+      <div class="result-item">
+        <div class="label">最大コンボ</div>
+        <div class="val" id="res-max-combo">0</div>
+      </div>
+      <div class="result-item">
+        <div class="label">精密射撃率</div>
+        <div class="val" id="res-accuracy">100%</div>
+      </div>
+    </div>
+    <div class="difficulty-bar" id="result-diff-bar">
+      <button class="diff-btn active" data-level="easy">初級</button>
+      <button class="diff-btn" data-level="normal">中級</button>
+      <button class="diff-btn" data-level="hard">上級</button>
+    </div>
+    <button class="primary-btn" id="retry-btn">もう一度出撃する</button>
+  </div>
+
+  <!-- メイン画面 -->
+  <header>
+    <h1>🎯 分数スナイパー・ディフェンス</h1>
+    <div class="stats">
+      <div class="stat-box">SCORE: <span id="score">0</span></div>
+      <div class="stat-box">COMBO: <span id="combo">0</span></div>
+    </div>
+  </header>
+
+  <div class="timer-wrapper">
+    <div class="timer-header">
+      <span id="level-badge">難易度: 初級</span>
+      <div class="time-display">
+        <span>TIME</span>
+        <span class="time-val" id="time-text">60.0</span>
+        <span>秒</span>
+      </div>
+    </div>
+    <div class="timer-bar-bg">
+      <div class="timer-bar-fill" id="timer-bar"></div>
+    </div>
+  </div>
+
+  <!-- ターゲット分数表示 -->
+  <div class="mission-panel">
+    <div class="mission-text">
+      <div class="mission-label">⚠️ 緊急ターゲット検出（ステルス展開中）</div>
+      <div class="weapon-name" id="weapon-name">森林伐採レーザー装置</div>
+    </div>
+    <div class="fraction-target-box">
+      <span class="prefix">目標座標</span>
+      <div id="fraction-display"></div>
+    </div>
+  </div>
+
+  <!-- 中央スコープ -->
+  <div class="scope-stage" id="scope-stage">
+    <div class="scope-grid"></div>
+    <div class="scope-horizon"></div>
+    <div class="radiation-jamming" id="radiation-jamming"></div>
+
+    <div class="scope-hud-left">
+      <div>MODE: STEALTH-SCAN</div>
+      <div id="range-hud">RANGE: 0.0 - 1.0</div>
+    </div>
+    <div class="scope-hud-right">
+      <div id="rad-hud">RADIATION: HIGH</div>
+      <div id="vis-hud">VISUAL: JAMMED</div>
+    </div>
+
+    <div class="jamming-badge" id="jamming-badge">
+      ☢️ 特殊放射線により姿が見えない！分数の位置を予測して撃て！
+    </div>
+
+    <!-- 自然破壊兵器（発射ボタン押下時に可視化） -->
+    <div class="enemy-weapon-wrapper" id="enemy-weapon">
+      <div class="weapon-tag" id="weapon-tag">ALIEN POD</div>
+      <svg class="enemy-weapon-svg" viewBox="0 0 100 100" fill="none">
+        <!-- 脚部 -->
+        <path d="M25 75 L12 92 M75 75 L88 92 M50 78 L50 94" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+        <!-- 本体ドーム -->
+        <path d="M22 60 C22 35, 78 35, 78 60 Z" fill="#334155" stroke="#ef4444" stroke-width="3"/>
+        <!-- コア発光部 -->
+        <circle cx="50" cy="52" r="10" fill="#ef4444"/>
+        <circle cx="50" cy="52" r="4" fill="#fef08a"/>
+        <!-- 下部ユニット＆レーザーノズル -->
+        <rect x="20" y="60" width="60" height="16" rx="6" fill="#1e293b" stroke="#f59e0b" stroke-width="2.5"/>
+        <path d="M44 76 L56 76 L52 88 L48 88 Z" fill="#f59e0b"/>
+        <!-- アンテナ -->
+        <line x1="50" y1="36" x2="50" y2="18" stroke="#38bdf8" stroke-width="3"/>
+        <circle cx="50" cy="15" r="4" fill="#38bdf8"/>
+      </svg>
+    </div>
+
+    <!-- 中央照準レティクル -->
+    <div class="reticle">
+      <div class="reticle-center-dot"></div>
+    </div>
+  </div>
+
+  <!-- 下部：数直線＆発射パネル -->
+  <div class="control-panel">
+    <div class="number-line-container">
+      <div class="number-line-track" id="number-line-track">
+        <div class="ticks-layer" id="ticks-layer"></div>
+        <div class="true-pos-marker" id="true-pos-marker"></div>
+        <input
+          type="range"
+          id="aim-slider"
+          class="aim-slider"
+          min="0"
+          max="1000"
+          value="0"
+          aria-label="分数の位置スライダー"
+        />
+      </div>
+    </div>
+
+    <div class="action-row">
+      <div class="aim-hint" id="aim-hint">
+        数直線の<strong>0</strong>から分数の位置へスライダーを合わせて発射！
+      </div>
+      <button class="fire-btn" id="fire-btn">🚀 発射！</button>
+    </div>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+</div>
+
+<script>
+  // --- ゲーム設定・状態 ---
+  const INITIAL_TIME = 60.0;
+  const LEVEL_NAMES = { easy: "初級", normal: "中級", hard: "上級" };
+  const WEAPON_NAMES = [
+    "森林伐採レーザー装置",
+    "大気汚染スモッグ発生機",
+    "海洋酸性化ポッド",
+    "異常気象コントロール塔",
+    "砂漠化促進ドリルマシン",
+    "氷河融解マイクロ波砲"
+  ];
+
+  let currentLevel = "easy";
+  let timeLeft = INITIAL_TIME;
+  let timerInterval = null;
+  let isGameRunning = false;
+  let isTransitioning = false;
+
+  let score = 0;
+  let combo = 0;
+  let maxCombo = 0;
+  let solvedCount = 0;
+  let hitShots = 0;
+  let totalShots = 0;
+
+  // 現在の問題データ
+  let currentMaxRange = 1;
+  let targetValue = 0.5;
+  let targetNum = 1;
+  let targetDen = 2;
+
+  // DOM要素
+  const startScreenEl = document.getElementById("start-screen");
+  const resultScreenEl = document.getElementById("result-screen");
+  const scopeStageEl = document.getElementById("scope-stage");
+  const enemyWeaponEl = document.getElementById("enemy-weapon");
+  const radiationJammingEl = document.getElementById("radiation-jamming");
+  const jammingBadgeEl = document.getElementById("jamming-badge");
+  const radHudEl = document.getElementById("rad-hud");
+  const visHudEl = document.getElementById("vis-hud");
+  const weaponNameEl = document.getElementById("weapon-name");
+  const weaponTagEl = document.getElementById("weapon-tag");
+  const fractionDisplayEl = document.getElementById("fraction-display");
+  const ticksLayerEl = document.getElementById("ticks-layer");
+  const truePosMarkerEl = document.getElementById("true-pos-marker");
+  const aimSliderEl = document.getElementById("aim-slider");
+  const fireBtnEl = document.getElementById("fire-btn");
+  const feedbackEl = document.getElementById("feedback");
+  const scoreEl = document.getElementById("score");
+  const comboEl = document.getElementById("combo");
+  const timeTextEl = document.getElementById("time-text");
+  const timerBarEl = document.getElementById("timer-bar");
+  const levelBadgeEl = document.getElementById("level-badge");
+  const rangeHudEl = document.getElementById("range-hud");
+
+  // --- 1. 問題生成＆数直線目盛り描画 ---
+  function generateQuestion() {
+    isTransitioning = false;
+    fireBtnEl.disabled = false;
+    truePosMarkerEl.style.display = "none";
+
+    // ステルス状態をリセット（発射するまで兵器は見えない）
+    enemyWeaponEl.classList.remove("destroyed", "revealed");
+    radiationJammingEl.classList.remove("cleared");
+    jammingBadgeEl.classList.remove("hidden");
+    radHudEl.textContent = "RADIATION: HIGH";
+    radHudEl.style.color = "#c084fc";
+    visHudEl.textContent = "VISUAL: JAMMED";
+    visHudEl.style.color = "#c084fc";
+
+    setFeedback("", "");
+
+    // 難易度別の設定
+    let denominators = [];
+    let tickStep = null;
+
+    if (currentLevel === "easy") {
+      currentMaxRange = 1;
+      denominators = [2, 3, 4, 5];
+    } else if (currentLevel === "normal") {
+      currentMaxRange = 1;
+      denominators = [3, 4, 5, 6, 8, 10];
+    } else {
+      currentMaxRange = 2;
+      denominators = [2, 3, 4, 5, 6, 8];
+    }
+
+    // 既約分数をランダム生成（端すぎる 0 や最大値は除外）
+    let num, den;
+    do {
+      den = denominators[Math.floor(Math.random() * denominators.length)];
+      const maxNum = den * currentMaxRange - 1;
+      num = Math.floor(Math.random() * maxNum) + 1;
+    } while (gcd(num, den) !== 1);
+
+    targetNum = num;
+    targetDen = den;
+    targetValue = num / den;
+
+    renderTargetFraction(num, den);
+
+    const wName = WEAPON_NAMES[Math.floor(Math.random() * WEAPON_NAMES.length)];
+    weaponNameEl.textContent = wName;
+    weaponTagEl.textContent = `TARGET: ${num}/${den}`;
+    rangeHudEl.textContent = `RANGE: 0.0 - ${currentMaxRange}.0`;
+
+    // 目盛り描画
+    if (currentLevel === "easy") {
+      tickStep = den;
+    } else if (currentLevel === "normal") {
+      tickStep = 4;
+    } else {
+      tickStep = 1;
+    }
+    renderTicks(currentMaxRange, tickStep);
+
+    // スライダーは必ず 0 に配置
+    aimSliderEl.value = 0;
+    updateScopePosition();
+  }
+
+  function gcd(a, b) {
+    return b === 0 ? a : gcd(b, a % b);
+  }
+
+  function renderTargetFraction(num, den) {
+    if (currentLevel === "hard" && num > den && Math.random() < 0.5) {
+      const whole = Math.floor(num / den);
+      const rem = num % den;
+      fractionDisplayEl.innerHTML = `
+        <div style="display:flex; align-items:center;">
+          <span class="mixed-whole">${whole}</span>
+          <span class="fraction">
+            <span class="num">${rem}</span>
+            <span class="den">${den}</span>
+          </span>
+        </div>
+      `;
+    } else {
+      fractionDisplayEl.innerHTML = `
+        <span class="fraction">
+          <span class="num">${num}</span>
+          <span class="den">${den}</span>
+        </span>
+      `;
+    }
+  }
+
+  function renderTicks(maxRange, subDivisions) {
+    ticksLayerEl.innerHTML = "";
+    const totalSteps = maxRange * subDivisions;
+
+    for (let i = 0; i <= totalSteps; i++) {
+      const pct = (i / totalSteps) * 100;
+      const isInteger = i % subDivisions === 0;
+
+      const tick = document.createElement("div");
+      tick.className = isInteger ? "tick major" : "tick";
+      tick.style.left = `${pct}%`;
+      ticksLayerEl.appendChild(tick);
+
+      if (isInteger) {
+        const label = document.createElement("div");
+        label.className = "tick-label";
+        label.style.left = `${pct}%`;
+        label.textContent = i / subDivisions;
+        ticksLayerEl.appendChild(label);
+      }
+    }
+  }
+
+  // --- 2. スライダーとスコープ内の敵位置の座標同期 ---
+  function updateScopePosition() {
+    const sliderRatio = Number(aimSliderEl.value) / 1000;
+    const userVal = sliderRatio * currentMaxRange;
+
+    const diff = targetValue - userVal;
+    const pixelOffset = (diff / currentMaxRange) * 520;
+
+    enemyWeaponEl.style.transform = `translateX(calc(-50% + ${pixelOffset}px))`;
+  }
+
+  aimSliderEl.addEventListener("input", updateScopePosition);
+
+  // --- 3. 発射（光学迷彩解除＆判定ロジック） ---
+  function revealWeaponInScope() {
+    updateScopePosition();
+    enemyWeaponEl.classList.remove("revealed");
+    void enemyWeaponEl.offsetWidth;
+    enemyWeaponEl.classList.add("revealed");
+
+    radiationJammingEl.classList.add("cleared");
+    jammingBadgeEl.classList.add("hidden");
+    radHudEl.textContent = "RADIATION: CLEARED";
+    radHudEl.style.color = "#22c55e";
+    visHudEl.textContent = "VISUAL: LOCKED";
+    visHudEl.style.color = "#22c55e";
+  }
+
+  function handleFire() {
+    if (!isGameRunning || isTransitioning) return;
+
+    totalShots++;
+    const sliderRatio = Number(aimSliderEl.value) / 1000;
+    const userVal = sliderRatio * currentMaxRange;
+    const errorRatio = Math.abs(targetValue - userVal) / currentMaxRange;
+
+    // レーザーフラッシュ演出
+    const laser = document.createElement("div");
+    laser.className = "laser-beam";
+    scopeStageEl.appendChild(laser);
+    laser.addEventListener("animationend", () => laser.remove());
+
+    // 発射によって特殊放射線が晴れ、スコープ内に兵器の正体が現れる
+    revealWeaponInScope();
+
+    // 正解位置を数直線上に表示
+    const truePct = (targetValue / currentMaxRange) * 100;
+    truePosMarkerEl.style.left = `${truePct}%`;
+    truePosMarkerEl.style.display = "block";
+
+    // 判定しきい値
+    if (errorRatio <= 0.025) {
+      // CRITICAL HIT
+      isTransitioning = true;
+      fireBtnEl.disabled = true;
+      hitShots++;
+      solvedCount++;
+      combo++;
+      if (combo > maxCombo) maxCombo = combo;
+
+      const gained = 200 + combo * 25;
+      score += gained;
+      timeLeft = Math.min(INITIAL_TIME, timeLeft + 2.0);
+
+      updateStats();
+      updateTimerUI();
+      triggerTimeEffect("time-bonus");
+      showFloatingTime("+2.0 sec", "plus");
+      flashScope("flash-hit");
+      enemyWeaponEl.classList.add("destroyed");
+      setFeedback(`🎯 CRITICAL HIT! 兵器を捕捉＆完全破壊！（+${gained}点）`, "success");
+
+      setTimeout(() => {
+        if (isGameRunning) generateQuestion();
+      }, 900);
+
+    } else if (errorRatio <= 0.065) {
+      // GOOD HIT
+      isTransitioning = true;
+      fireBtnEl.disabled = true;
+      hitShots++;
+      solvedCount++;
+      combo++;
+      if (combo > maxCombo) maxCombo = combo;
+
+      const gained = 100 + combo * 15;
+      score += gained;
+      timeLeft = Math.min(INITIAL_TIME, timeLeft + 1.0);
+
+      updateStats();
+      updateTimerUI();
+      triggerTimeEffect("time-bonus");
+      showFloatingTime("+1.0 sec", "plus");
+      flashScope("flash-hit");
+      enemyWeaponEl.classList.add("destroyed");
+      setFeedback(`✨ HIT! 兵器を捕捉＆撃破！（+${gained}点）`, "good");
+
+      setTimeout(() => {
+        if (isGameRunning) generateQuestion();
+      }, 900);
+
+    } else {
+      // MISS（照準ズレ：兵器がスコープの左右にズレた位置に現れる）
+      combo = 0;
+      timeLeft = Math.max(0, timeLeft - 2.0);
+
+      updateStats();
+      updateTimerUI();
+      triggerTimeEffect("time-penalty");
+      showFloatingTime("-2.0 sec", "minus");
+      flashScope("flash-miss");
+
+      const directionHint = userVal < targetValue ? "兵器はもっと右にある！" : "兵器はもっと左にある！";
+      setFeedback(`💥 MISS! 正体を捕捉！${directionHint}`, "error");
+
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }
+  }
+
+  fireBtnEl.addEventListener("click", handleFire);
+
+  // キーボード操作対応
+  document.addEventListener("keydown", (e) => {
+    if (!isGameRunning) return;
+    if (e.code === "Space" || e.code === "Enter") {
+      e.preventDefault();
+      handleFire();
+    } else if (e.code === "ArrowLeft") {
+      aimSliderEl.value = Math.max(0, Number(aimSliderEl.value) - 10);
+      updateScopePosition();
+    } else if (e.code === "ArrowRight") {
+      aimSliderEl.value = Math.min(1000, Number(aimSliderEl.value) + 10);
+      updateScopePosition();
+    }
+  });
+
+  // --- 4. ゲーム進行・タイマー管理 ---
+  function startGame() {
+    score = 0;
+    combo = 0;
+    maxCombo = 0;
+    solvedCount = 0;
+    hitShots = 0;
+    totalShots = 0;
+    timeLeft = INITIAL_TIME;
+    isGameRunning = true;
+
+    updateStats();
+    updateTimerUI();
+    levelBadgeEl.textContent = `難易度: ${LEVEL_NAMES[currentLevel]}`;
+
+    startScreenEl.classList.add("hidden");
+    resultScreenEl.classList.add("hidden");
+
+    generateQuestion();
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      if (!isGameRunning) return;
+      timeLeft = Math.max(0, timeLeft - 0.1);
+      updateTimerUI();
+
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }, 100);
+  }
+
+  function endGame() {
+    isGameRunning = false;
+    clearInterval(timerInterval);
+
+    const accuracy = totalShots > 0 ? Math.round((hitShots / totalShots) * 100) : 0;
+    let rank = "C";
+    if (score >= 2800 && accuracy >= 85) rank = "S";
+    else if (score >= 1800) rank = "A";
+    else if (score >= 900) rank = "B";
+
+    document.getElementById("res-rank").textContent = `RANK ${rank}`;
+    document.getElementById("res-score").textContent = score.toLocaleString();
+    document.getElementById("res-solved").textContent = `${solvedCount} 基`;
+    document.getElementById("res-max-combo").textContent = maxCombo;
+    document.getElementById("res-accuracy").textContent = `${accuracy}%`;
+
+    syncDifficultyButtons();
+    resultScreenEl.classList.remove("hidden");
+  }
+
+  function triggerTimeEffect(type) {
+    timeTextEl.classList.remove("time-bonus", "time-penalty");
+    void timeTextEl.offsetWidth;
+    timeTextEl.classList.add(type);
+    setTimeout(() => timeTextEl.classList.remove(type), 300);
+  }
+
+  function showFloatingTime(text, type) {
+    const container = document.querySelector(".game-container");
+    const el = document.createElement("div");
+    el.className = `floating-time ${type}`;
+    el.textContent = text;
+    container.appendChild(el);
+    el.addEventListener("animationend", () => el.remove());
+  }
+
+  function updateTimerUI() {
+    timeTextEl.textContent = timeLeft.toFixed(1);
+    const pct = Math.min(100, (timeLeft / INITIAL_TIME) * 100);
+    timerBarEl.style.width = `${pct}%`;
+
+    if (timeLeft > 25) {
+      timerBarEl.style.backgroundColor = "var(--correct)";
+      timeTextEl.classList.remove("urgent");
+    } else if (timeLeft > 10) {
+      timerBarEl.style.backgroundColor = "var(--warning)";
+      timeTextEl.classList.remove("urgent");
+    } else {
+      timerBarEl.style.backgroundColor = "var(--wrong)";
+      timeTextEl.classList.add("urgent");
+    }
+  }
+
+  function flashScope(className) {
+    scopeStageEl.classList.remove("flash-hit", "flash-miss");
+    void scopeStageEl.offsetWidth;
+    scopeStageEl.classList.add(className);
+    setTimeout(() => scopeStageEl.classList.remove(className), 350);
+  }
+
+  function setFeedback(text, type) {
+    feedbackEl.textContent = text;
+    feedbackEl.className = `feedback ${type}`;
+  }
+
+  function updateStats() {
+    scoreEl.textContent = score.toLocaleString();
+    comboEl.textContent = combo;
+  }
+
+  function syncDifficultyButtons() {
+    document.querySelectorAll(".diff-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.level === currentLevel);
+    });
+  }
+
+  document.querySelectorAll(".diff-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentLevel = btn.dataset.level;
+      syncDifficultyButtons();
+    });
+  });
+
+  document.getElementById("start-btn").addEventListener("click", startGame);
+  document.getElementById("retry-btn").addEventListener("click", startGame);
+</script>
+</body>
+</html>
