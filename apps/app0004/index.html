@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>ヘボン式ローマ字ゲーム</title>
+    <style>
+        /* --- 画面表示用スタイル --- */
+        body { font-family: sans-serif; text-align: center; background-color: #f0f8ff; margin: 0; padding: 20px; }
+        #game-container { max-width: 900px; margin: 0 auto; padding: 30px; border: 2px solid #333; border-radius: 15px; background: white; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        .box-area { display: flex; justify-content: center; align-items: center; gap: 20px; margin-bottom: 30px; }
+        #q-box { 
+            width: 180px; height: 100px; border: 3px solid #333; 
+            font-size: 55px; line-height: 100px; font-weight: bold; 
+            background: #fff; border-radius: 10px;
+        }
+        
+        #a-box { display: flex; gap: 10px; min-width: 260px; height: 100px; align-items: center; }
+        .char-slot { width: 70px; height: 70px; border: 2px solid #ddd; font-size: 40px; line-height: 70px; text-align: center; background: white; border-radius: 8px; }
+        .slot-active { border: 4px solid #333 !important; background-color: #fffde6; }
+        .slot-hint { background-color: #ffcccc; color: #d00; border-color: #ff9999; font-weight: bold; }
+
+        /* グリッドの設定（26個時と20個時で自動切り替え） */
+        .btn-grid { display: grid; gap: 8px; margin: 20px auto; justify-content: center; width: fit-content; }
+        .grid-26 { grid-template-columns: repeat(13, 52px); } 
+        .grid-20 { grid-template-columns: repeat(10, 52px); } 
+        
+        button { cursor: pointer; border-radius: 6px; border: 1px solid #999; transition: all 0.1s; font-weight: bold; }
+        button:hover { opacity: 0.8; }
+        .alphabet-btn { height: 52px; background: #eee; font-size: 24px; }
+        
+        /* キー入力時に光る演出用のクラス */
+        .key-flash { background-color: #f0ad4e !important; color: white !important; transform: scale(0.95); }
+
+        .sub-btn { color: white; border: none; padding: 10px 15px; font-size: 18px; min-width: 90px; margin: 0 5px; box-shadow: 0 3px 0 rgba(0,0,0,0.2); }
+        .hint-btn { background: #f0ad4e; }
+        .clear-btn { background: #666; }
+        
+        .action-btn { color: white; padding: 12px 25px; font-size: 20px; margin: 0 8px; border: none; min-width: 130px; }
+        .btn-green { background: #5cb85c; box-shadow: 0 4px 0 #449d44; }
+        .btn-red { background: #d9534f; box-shadow: 0 4px 0 #c9302c; }
+        .btn-blue { background: #2196F3; box-shadow: 0 4px 0 #0b7dda; }
+        .btn-print { background: #607d8b; box-shadow: 0 4px 0 #455a64; }
+
+        #result-display-area { display: none; margin-top: 30px; text-align: left; padding: 30px; border-top: 4px double #333; background: #fff; }
+        .print-header-flex { display: flex; justify-content: flex-start; gap: 30px; margin-bottom: 10px; }
+        .header-item { font-size: 18pt; white-space: nowrap; }
+        .underline { border-bottom: 2px solid black; display: inline-block; min-width: 60px; text-align: center; margin: 0 5px; vertical-align: bottom; }
+        .name-area { font-size: 18pt; margin-top: 15px; margin-bottom: 25px; }
+
+        .stats-box { font-size: 20pt; font-weight: bold; border: 2px solid black; padding: 15px; margin-bottom: 20px; background: #f9f9f9; line-height: 1.6; }
+        .result-table { width: 100%; border-collapse: collapse; font-size: 16pt; }
+        .result-table th, .result-table td { border: 2px solid black; padding: 10px; text-align: center; }
+        .result-table th { background: #f2f2f2 !important; -webkit-print-color-adjust: exact; }
+
+        #judge { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 250px; font-weight: bold; pointer-events: none; display: none; z-index: 100; text-shadow: 4px 4px 0 #fff; }
+        .correct { color: #ff4b4b; }
+        .incorrect { color: #4b73ff; }
+
+        @media print {
+            h1, #menu, #game-screen, #judge, hr { display: none !important; }
+            #game-container { border: none; box-shadow: none; width: 100%; max-width: 100%; margin: 0; padding: 0; }
+            #result-display-area { display: block !important; border: none; margin: 0; padding: 0; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <h1>ローマ字ゲーム</h1>
+    <div id="menu">
+        <button class="action-btn btn-green" onclick="startGame()">開始</button>
+        <button class="action-btn btn-red" onclick="endGame()">終了</button>
+        <button id="score-btn" class="action-btn btn-blue" style="display:none;" onclick="showScore()">採点</button>
+        <button id="print-btn" class="action-btn btn-print" style="display:none;" onclick="window.print()">印刷 (PDF保存)</button>
+    </div>
+
+    <div id="game-screen" style="display:none; margin-top:20px;">
+        <div class="box-area">
+            <div id="q-box"></div>
+            <div id="a-box"></div>
+        </div>
+        
+        <div style="margin-bottom: 20px;">
+            <button class="sub-btn hint-btn" onclick="useHint1()">ヒント1</button>
+            <button class="sub-btn hint-btn" onclick="useHint2()">ヒント2</button>
+            <button class="sub-btn hint-btn" onclick="useHint3()">ヒント3</button>
+            <button class="sub-btn clear-btn" onclick="clearInput()">クリア</button>
+        </div>
+
+        <div id="alphabet-area" class="btn-grid grid-26"></div>
+        
+        <div style="margin-top: 20px;">
+            <button id="next-btn" class="action-btn btn-green" onclick="handleNext()">決定</button>
+            <button id="pass-btn" class="action-btn btn-red" onclick="passQuestion()">パス</button>
+        </div>
+    </div>
+
+    <div id="result-display-area">
+        <h2 style="text-align:center; font-size: 26pt; margin-top:0;">ローマ字学習 判定結果記録票</h2>
+        <div class="print-header-flex">
+            <div class="header-item">学年：<span class="underline">&nbsp;&nbsp;&nbsp;</span> 年</div>
+            <div class="header-item">クラス：<span class="underline">&nbsp;&nbsp;&nbsp;</span> 組</div>
+            <div class="header-item">出席番号：<span class="underline">&nbsp;&nbsp;&nbsp;</span> 番</div>
+        </div>
+        <div class="name-area">氏名：<span class="underline" style="min-width: 400px;"></span></div>
+        <div class="stats-box" id="stats-output"></div>
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th style="width:8%">＃</th><th style="width:12%">正誤</th><th style="width:20%">問題</th><th style="width:30%">回答</th><th style="width:30%">正解</th>
+                </tr>
+            </thead>
+            <tbody id="result-tbody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="judge"></div>
+
+<script>
+const db = [
+    //あ行
+    {id:"001",Jword:"あ",RwordL:"A",RwordS:"a"},
+    {id:"002",Jword:"い",RwordL:"I",RwordS:"i"},
+    {id:"003",Jword:"う",RwordL:"U",RwordS:"u"},
+    {id:"004",Jword:"え",RwordL:"E",RwordS:"e"},
+    {id:"005",Jword:"お",RwordL:"O",RwordS:"o"},
+    //か行
+    {id:"006",Jword:"か",RwordL:"KA",RwordS:"ka"},
+    {id:"007",Jword:"き",RwordL:"KI",RwordS:"ki"},
+    {id:"008",Jword:"く",RwordL:"KU",RwordS:"ku"},
+    {id:"009",Jword:"け",RwordL:"KE",RwordS:"ke"},
+    {id:"010",Jword:"こ",RwordL:"KO",RwordS:"ko"},
+    //さ行
+    {id:"011",Jword:"さ",RwordL:"SA",RwordS:"sa"},
+    {id:"012",Jword:"し",RwordL:"SHI",RwordS:"shi"},
+    {id:"013",Jword:"す",RwordL:"SU",RwordS:"su"},
+    {id:"014",Jword:"せ",RwordL:"SE",RwordS:"se"},
+    {id:"015",Jword:"そ",RwordL:"SO",RwordS:"so"},
+    //た行
+    {id:"016",Jword:"た",RwordL:"TA",RwordS:"ta"},
+    {id:"017",Jword:"ち",RwordL:"CHI",RwordS:"chi"},
+    {id:"018",Jword:"つ",RwordL:"TSU",RwordS:"tsu"},
+    {id:"019",Jword:"て",RwordL:"TE",RwordS:"te"},
+    {id:"020",Jword:"と",RwordL:"TO",RwordS:"to"},
+    //な行
+    {id:"021",Jword:"な",RwordL:"NA",RwordS:"na"},
+    {id:"022",Jword:"に",RwordL:"NI",RwordS:"ni"},
+    {id:"023",Jword:"ぬ",RwordL:"NU",RwordS:"nu"},
+    {id:"024",Jword:"ね",RwordL:"NE",RwordS:"ne"},
+    {id:"025",Jword:"の",RwordL:"NO",RwordS:"no"},
+    //は行
+    {id:"026",Jword:"は",RwordL:"HA",RwordS:"ha"},
+    {id:"027",Jword:"ひ",RwordL:"HI",RwordS:"hi"},
+    {id:"028",Jword:"ふ",RwordL:"FU",RwordS:"fu"},
+    {id:"029",Jword:"へ",RwordL:"HE",RwordS:"he"},
+    {id:"030",Jword:"ほ",RwordL:"HO",RwordS:"ho"},
+    //ま行
+    {id:"031",Jword:"ま",RwordL:"MA",RwordS:"ma"},
+    {id:"032",Jword:"み",RwordL:"MI",RwordS:"mi"},
+    {id:"033",Jword:"む",RwordL:"MU",RwordS:"mu"},
+    {id:"034",Jword:"め",RwordL:"ME",RwordS:"me"},
+    {id:"035",Jword:"も",RwordL:"MO",RwordS:"mo"},
+    //や行
+    {id:"036",Jword:"や",RwordL:"YA",RwordS:"ya"},
+    {id:"037",Jword:"ゆ",RwordL:"YU",RwordS:"yu"},
+    {id:"038",Jword:"よ",RwordL:"YO",RwordS:"yo"},
+    //ら行
+    {id:"039",Jword:"ら",RwordL:"RA",RwordS:"ra"},
+    {id:"040",Jword:"り",RwordL:"RI",RwordS:"ri"},
+    {id:"041",Jword:"る",RwordL:"RU",RwordS:"ru"},
+    {id:"042",Jword:"れ",RwordL:"RE",RwordS:"re"},
+    {id:"043",Jword:"ろ",RwordL:"RO",RwordS:"ro"},
+    //わ行
+    {id:"044",Jword:"わ",RwordL:"WO",RwordS:"wo"},
+    //濁音
+    {id:"045",Jword:"が",RwordL:"GA",RwordS:"ga"},
+    {id:"046",Jword:"ぎ",RwordL:"GI",RwordS:"gi"},
+    {id:"047",Jword:"ぐ",RwordL:"GU",RwordS:"gu"},
+    {id:"048",Jword:"げ",RwordL:"GE",RwordS:"ge"},
+    {id:"049",Jword:"ご",RwordL:"GO",RwordS:"go"},
+    {id:"050",Jword:"ざ",RwordL:"ZA",RwordS:"za"},
+    {id:"051",Jword:"じ",RwordL:"JI",RwordS:"ji"},
+    {id:"052",Jword:"ず",RwordL:"ZU",RwordS:"zu"},
+    {id:"053",Jword:"ぜ",RwordL:"DE",RwordS:"de"},
+    {id:"054",Jword:"ぞ",RwordL:"DO",RwordS:"do"},
+    {id:"055",Jword:"だ",RwordL:"DA",RwordS:"da"},
+    {id:"056",Jword:"ぢ",RwordL:"JI",RwordS:"ji"},
+    {id:"057",Jword:"づ",RwordL:"ZU",RwordS:"zu"},
+    {id:"058",Jword:"で",RwordL:"DE",RwordS:"de"},
+    {id:"059",Jword:"ど",RwordL:"DO",RwordS:"do"},
+    {id:"060",Jword:"ば",RwordL:"BA",RwordS:"ba"},
+    {id:"061",Jword:"び",RwordL:"BI",RwordS:"bi"},
+    {id:"062",Jword:"ぶ",RwordL:"BU",RwordS:"bu"},
+    {id:"063",Jword:"べ",RwordL:"BE",RwordS:"be"},
+    {id:"064",Jword:"ぼ",RwordL:"BO",RwordS:"bo"},
+    //半濁音
+    {id:"065",Jword:"ぱ",RwordL:"PA",RwordS:"pa"},
+    {id:"066",Jword:"ぴ",RwordL:"PI",RwordS:"pi"},
+    {id:"067",Jword:"ぷ",RwordL:"PU",RwordS:"pu"},
+    {id:"068",Jword:"ぺ",RwordL:"PE",RwordS:"pe"},
+    {id:"069",Jword:"ぽ",RwordL:"PO",RwordS:"po"},
+    //拗音
+    {id:"070",Jword:"ぎゃ",RwordL:"GYA",RwordS:"gya"},
+    {id:"071",Jword:"ぎゅ",RwordL:"GYU",RwordS:"gyu"},
+    {id:"072",Jword:"ぎょ",RwordL:"GYO",RwordS:"gyo"},
+    {id:"073",Jword:"じゃ",RwordL:"JA",RwordS:"ja"},
+    {id:"074",Jword:"じゅ",RwordL:"JU",RwordS:"ju"},
+    {id:"075",Jword:"じょ",RwordL:"JO",RwordS:"jo"},
+    {id:"076",Jword:"ちゃ",RwordL:"CHA",RwordS:"cha"},
+    {id:"077",Jword:"ちゅ",RwordL:"CHU",RwordS:"chu"},
+    {id:"078",Jword:"ちょ",RwordL:"CHO",RwordS:"cho"},
+    {id:"079",Jword:"にゃ",RwordL:"NYA",RwordS:"nya"},
+    {id:"080",Jword:"にゅ",RwordL:"NYU",RwordS:"nyu"},
+    {id:"081",Jword:"にょ",RwordL:"NYO",RwordS:"nyo"},
+    {id:"082",Jword:"びゃ",RwordL:"BYA",RwordS:"bya"},
+    {id:"083",Jword:"びゅ",RwordL:"BYU",RwordS:"byu"},
+    {id:"084",Jword:"びょ",RwordL:"BYO",RwordS:"byo"},
+    {id:"085",Jword:"ぴゃ",RwordL:"PYA",RwordS:"pya"},
+    {id:"086",Jword:"ぴゅ",RwordL:"PYU",RwordS:"pyu"},
+    {id:"087",Jword:"ぴょ",RwordL:"PYO",RwordS:"pyo"},
+    {id:"088",Jword:"みゃ",RwordL:"MYA",RwordS:"mya"},
+    {id:"089",Jword:"みゅ",RwordL:"MYU",RwordS:"myu"},
+    {id:"090",Jword:"みょ",RwordL:"MYO",RwordS:"myo"},
+    {id:"091",Jword:"りゃ",RwordL:"RYA",RwordS:"rya"},
+    {id:"092",Jword:"りゅ",RwordL:"RYU",RwordS:"ryu"},
+    {id:"093",Jword:"りょ",RwordL:"RYO",RwordS:"ryo"},
+    {id:"094",Jword:"きゃ",RwordL:"KYA",RwordS:"kya"},
+    {id:"095",Jword:"きゅ",RwordL:"KYU",RwordS:"kyu"},
+    {id:"096",Jword:"きょ",RwordL:"KYO",RwordS:"kyo"},
+    {id:"097",Jword:"しゃ",RwordL:"SHA",RwordS:"sha"},
+    {id:"098",Jword:"しゅ",RwordL:"SHU",RwordS:"shu"},
+    {id:"099",Jword:"しょ",RwordL:"SHO",RwordS:"sho"},
+    {id:"100",Jword:"ひゃ",RwordL:"HYA",RwordS:"hya"},
+    {id:"101",Jword:"ひゅ",RwordL:"HYU",RwordS:"hyu"},
+    {id:"102",Jword:"ひょ",RwordL:"HYO",RwordS:"hyo"},
+    {id:"103",Jword:"を",RwordL:"WO",RwordS:"wo"},
+    {id:"104",Jword:"ん",RwordL:"N",RwordS:"n"}
+];
+
+let currentIdx = 0, currentMode = "L", userAns = [], gameRecords = [], isJudged = false;
+let hint2Active = false, hint2Idx = -1, hint2Char = "";
+
+// キーボードイベントの監視
+document.addEventListener('keydown', (e) => {
+    if (document.getElementById('game-screen').style.display === "none") return;
+
+    const key = e.key;
+    
+    // 特殊操作（Enter、Backspace、Space）
+    if (key === "Enter") { 
+        // 先生よりご提案いただいた、画面上のボタン文字状態を監視する確実なロジック
+        const nextBtnText = document.getElementById('next-btn').innerText;
+        if (nextBtnText === "決定") {
+            isJudged = false;
+        } else if (nextBtnText === "次へ") {
+            isJudged = true;
+        }
+        handleNext(); 
+        return; 
+    }
+    if (key === "Backspace") { 
+        clearInput(); 
+        return; 
+    }
+    if (key === " ") { 
+        e.preventDefault(); 
+        if(document.getElementById('next-btn').innerText === "決定") passQuestion();
+        return; 
+    }
+
+    // アルファベット入力
+    if (!isJudged && userAns.length < 3) {
+        if ((currentMode === "L" && /^[A-Z]$/.test(key)) || 
+            (currentMode === "S" && /^[a-z]$/.test(key))) {
+            
+            // 画面上のボタンを光らせる演出
+            const btns = document.querySelectorAll('.alphabet-btn');
+            btns.forEach(btn => {
+                if (btn.innerText === key) {
+                    btn.classList.add('key-flash');
+                    setTimeout(() => btn.classList.remove('key-flash'), 150);
+                }
+            });
+
+            userAns.push(key);
+            updateDisplay();
+        }
+    }
+});
+
+function startGame() {
+    gameRecords = [];
+    document.getElementById('game-screen').style.display = "block";
+    document.getElementById('result-display-area').style.display = "none";
+    document.getElementById('score-btn').style.display = "none";
+    document.getElementById('print-btn').style.display = "none";
+    nextQuestion();
+}
+
+function nextQuestion() {
+    isJudged = false; hint2Active = false; userAns = [];
+    currentIdx = Math.floor(Math.random() * db.length);
+    currentMode = Math.random() > 0.5 ? "L" : "S";
+    
+    const qBox = document.getElementById('q-box');
+    qBox.innerText = db[currentIdx].Jword;
+    qBox.style.fontSize = db[currentIdx].Jword.length > 1 ? "48px" : "55px";
+
+    document.getElementById('next-btn').innerText = "決定";
+    document.getElementById('judge').style.display = "none";
+    document.getElementById('pass-btn').style.display = "inline-block";
+    renderABox();
+    renderButtons(26); // 最初は26文字フル配置
+    updateDisplay();
+}
+
+function renderABox() {
+    const container = document.getElementById('a-box');
+    container.innerHTML = "";
+    for(let i=0; i<3; i++) {
+        const div = document.createElement('div');
+        div.className = "char-slot";
+        div.id = `slot-${i}`;
+        container.appendChild(div);
+    }
+}
+
+function renderButtons(count) {
+    const area = document.getElementById('alphabet-area');
+    // 指定個数（26 or 20）によってCSSの横幅グリッドクラスを切り替える
+    area.className = "btn-grid grid-" + count;
+    area.innerHTML = "";
+    
+    let chars = (currentMode === "L" ? "ABCDEFGHIJKLMNOPQRSTUVWXYZ" : "abcdefghijklmnopqrstuvwxyz").split("");
+    
+    if(count === 20) {
+        // ヒント3用の処理：正解文字を確保しつつ、26文字からランダムに削って20文字にする
+        let correctChars = (currentMode === "L" ? db[currentIdx].RwordL : db[currentIdx].RwordS).split("");
+        // 残りの不要な文字をシャッフル
+        let wrongChars = chars.filter(c => !correctChars.includes(c)).sort(() => 0.5 - Math.random());
+        // 20問になるように不要な文字を結合する
+        let neededCount = 20 - correctChars.length;
+        chars = [...correctChars, ...wrongChars.slice(0, neededCount)];
+    }
+    
+    // 子供たちが探しやすいよう、アルファベット順にソートして並べる
+    chars.sort().forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = "alphabet-btn";
+        btn.innerText = c;
+        btn.onclick = () => { if(!isJudged && userAns.length < 3) { userAns.push(c); updateDisplay(); } };
+        area.appendChild(btn);
+    });
+}
+
+function clearInput() {
+    if(isJudged) return;
+    userAns = [];
+    updateDisplay();
+}
+
+function updateDisplay() {
+    let activeFound = false;
+    for(let i=0; i<3; i++) {
+        const slot = document.getElementById(`slot-${i}`);
+        slot.classList.remove('slot-active');
+        slot.style.background = "white";
+        if(hint2Active && i === hint2Idx) { slot.innerText = hint2Char; slot.classList.add('slot-hint'); }
+        else if(userAns[i]) { slot.innerText = userAns[i]; slot.classList.remove('slot-hint'); }
+        else { 
+            slot.innerText = ""; 
+            if(!activeFound && !isJudged) { slot.classList.add('slot-active'); activeFound = true; }
+        }
+    }
+}
+
+function useHint1() {
+    const correct = currentMode === "L" ? db[currentIdx].RwordL : db[currentIdx].RwordS;
+    for(let i = correct.length; i < 3; i++) document.getElementById(`slot-${i}`).style.background = "#eee";
+}
+
+function useHint2() {
+    hint2Active = true;
+    const correct = currentMode === "L" ? db[currentIdx].RwordL : db[currentIdx].RwordS;
+    hint2Idx = Math.floor(Math.random() * correct.length);
+    hint2Char = correct[hint2Idx];
+    updateDisplay();
+}
+
+// ヒント3を実行したときは、ボタンを20個モードに再描画する
+function useHint3() { renderButtons(20); }
+
+function handleNext() {
+    if(!isJudged) {
+        const correct = currentMode === "L" ? db[currentIdx].RwordL : db[currentIdx].RwordS;
+        let final = [];
+        for(let i=0; i<3; i++) final.push((hint2Active && i===hint2Idx) ? hint2Char : (userAns[i] || ""));
+        const ans = final.join("");
+        const isCorrect = ans === correct;
+        record(isCorrect, ans || "（未入力）", correct, isCorrect ? "〇" : "×");
+    } else { 
+        nextQuestion(); 
+    }
+}
+
+function passQuestion() { record(false, "（パス）", currentMode === "L" ? db[currentIdx].RwordL : db[currentIdx].RwordS, "パス"); }
+
+function record(isCorrect, ans, correct, mark) {
+    isJudged = true;
+    const j = document.getElementById('judge');
+    j.innerText = mark === "パス" ? "PASS" : mark;
+    j.className = isCorrect ? "correct" : "incorrect";
+    j.style.display = "block";
+    new Audio('sound/' + (isCorrect ? 'q_ok.mp3' : 'Q_ng.mp3')).play().catch(()=>{});
+    gameRecords.push({ q: db[currentIdx].Jword, a: ans, correct: correct, res: mark });
+    
+    document.getElementById('next-btn').innerText = "次へ";
+    document.getElementById('pass-btn').style.display = "none";
+    
+    for(let i=0; i<3; i++) document.getElementById(`slot-${i}`).classList.remove('slot-active');
+}
+
+function endGame() {
+    document.getElementById('game-screen').style.display = "none";
+    document.getElementById('judge').style.display = "none";
+    document.getElementById('score-btn').style.display = "inline-block";
+}
+
+function showScore() {
+    const total = gameRecords.length;
+    const correct = gameRecords.filter(r => r.res === "〇").length;
+    const score = total === 0 ? 0 : Math.round((correct / total) * 100);
+    
+    document.getElementById('stats-output').innerHTML = `
+        得点：${score}点 <br>
+        【統計情報】<br> 
+        出題数：${total} 問<br> 
+        正　解：${correct} 問<br> 
+        誤　答：${gameRecords.filter(r=>r.res==="×").length} 問<br> 
+        無回答：${gameRecords.filter(r=>r.res==="パス").length} 問
+    `;
+
+    const tbody = document.getElementById('result-tbody');
+    tbody.innerHTML = "";
+    gameRecords.forEach((r, i) => {
+        tbody.innerHTML += `<tr><td>${i+1}</td><td>${r.res}</td><td>${r.q}</td><td>${r.a}</td><td>${r.correct}</td></tr>`;
+    });
+
+    document.getElementById('result-display-area').style.display = "block";
+    document.getElementById('print-btn').style.display = "inline-block";
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
