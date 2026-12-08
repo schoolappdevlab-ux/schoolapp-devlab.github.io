@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生成AI プロンプト生成アシスタント</title>
+    <style>
+        :root {
+            --primary: #007aff;
+            --bg-color: #f5f5f7;
+            --border-color: #d1d1d6;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            height: calc(100vh - 40px);
+        }
+        .panel {
+            flex: 1;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        
+        /* 追従設定（右パネルを見やすく） */
+        .panel:nth-child(2) {
+            position: sticky;
+            top: 20px;
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 8px;
+        }
+        .form-group { margin-bottom: 15px; }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        textarea, select, input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-family: inherit;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            font-weight: normal;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        .checkbox-label input { margin-right: 8px; }
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            background-color: #e5e5ea;
+            color: #333;
+            transition: 0.2s;
+        }
+        .btn:hover { background-color: #d1d1d6; }
+        .btn-primary { background-color: var(--primary); color: #fff; }
+        .btn-primary:hover { background-color: #005bb5; }
+        .btn-danger { color: #ff3b30; }
+        .btn-info { background-color: #34c759; color: #fff; } /* マニュアルボタン用 */
+        .btn-info:hover { background-color: #28a745; }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        #previewText {
+            flex-grow: 1;
+            background-color: #f8f9fa;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 0.95rem;
+            resize: none;
+        }
+
+        /* ーーー ここからモーダル（ヘルプ画面）用のCSS ーーー */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(3px);
+        }
+        .modal-content {
+            background-color: #fff;
+            margin: 4% auto;
+            padding: 30px 40px;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 900px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            line-height: 1.6;
+            color: #333;
+        }
+        .close-btn {
+            color: #999;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: -10px;
+        }
+        .close-btn:hover { color: #333; }
+        .modal-content h1 { font-size: 1.5rem; color: var(--primary); text-align: center; margin-bottom: 20px;}
+        .modal-content h2 { margin-top: 30px; font-size: 1.2rem; }
+        .modal-content h3 { font-size: 1rem; color: #555; margin-top: 20px; border-left: 4px solid var(--primary); padding-left: 8px; }
+        .modal-content p { font-size: 0.95rem; margin-bottom: 10px; }
+        .modal-content ul { padding-left: 20px; font-size: 0.95rem; }
+        .modal-content li { margin-bottom: 6px; }
+        .modal-content table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
+        .modal-content th, .modal-content td { border: 1px solid var(--border-color); padding: 10px; text-align: left; }
+        .modal-content th { background-color: var(--bg-color); font-weight: bold; white-space: nowrap; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 左パネル：入力フォーム -->
+    <div class="panel">
+        <h2>プロンプト要素の入力</h2>
+
+        <div class="form-group" style="background:#f9f9f9; padding:10px; border-radius:4px;">
+            <label for="presetSelect">テンプレート／思考パターン選択（任意）</label>
+            <select id="presetSelect" onchange="applyPreset()"></select>
+        </div>
+
+        <div class="form-group">
+            <label for="role">生成AIの役割 (Role)</label>
+            <textarea id="role" rows="2" oninput="generatePrompt()"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="issue">解決したい問題・相談内容 (Issue)</label>
+            <textarea id="issue" rows="3" oninput="generatePrompt()"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="instructions">指示・処理内容 (Instructions)</label>
+            <textarea id="instructions" rows="3" oninput="generatePrompt()"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="context">前提条件・コンテキスト (Context)</label>
+            <textarea id="context" rows="3" oninput="generatePrompt()"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="format">出力フォーマット (Format)</label>
+            <select id="format" onchange="toggleFormatCustom(); generatePrompt();">
+                <option value="none">指定なし（通常の文章で回答）</option>
+                <option value="箇条書き（3選）">箇条書き</option>
+                <option value="Markdown形式の表">Markdown表</option>
+                <option value="ステップ・バイ・ステップの説明">ステップ手順</option>
+                <option value="コード（コメント付き）">コードブロック</option>
+                <option value="JSON形式（データ交換フォーマット）">JSON形式</option>
+                <option value="TSV形式（Excelに直接貼り付け可能なタブ区切り）">TSV形式（Excel用）</option>
+                <option value="CSV形式（カンマ区切り）">CSV形式</option>
+                <option value="custom">自由記述（テキストで指定）</option>
+            </select>
+            <div id="formatCustomArea" style="display: none; margin-top: 8px;">
+                <input type="text" id="formatCustom" placeholder="フォーマットを具体的に入力してください" oninput="generatePrompt()">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="negative">NG事項・制約条件 (Negative Prompt)</label>
+            <textarea id="negative" rows="2" oninput="generatePrompt()"></textarea>
+        </div>
+
+        <!-- CoT (思考プロセス) エリア -->
+        <div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="cotCheck" onchange="toggleCotArea(); generatePrompt();">
+                回答前に思考プロセスを出力させる（精度向上）
+            </label>
+            <div id="cotTextWrapper" style="display: none; margin-top: 8px;">
+                <label for="cotText" style="font-size: 0.75rem; color: #666;">思考プロセスの指示文（変更可能）</label>
+                <textarea id="cotText" rows="2" oninput="generatePrompt()">回答を提示する前に、どのような手順で結論に至ったかの思考プロセスを論理的に出力してください。また参考にした資料などがあった場合は出典を明らかにしてください。</textarea>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="inputData">対象データ・参照資料 (Input Data)</label>
+            <textarea id="inputData" rows="4" oninput="generatePrompt()"></textarea>
+        </div>
+    </div>
+
+    <!-- 右パネル：プレビュー＆アクション -->
+    <div class="panel">
+        <h2>生成されたプロンプト</h2>
+        <textarea id="previewText" readonly></textarea>
+
+        <div style="margin-top: 15px;">
+            <button class="btn btn-primary" style="width: 100%; padding: 12px;" onclick="copyToClipboard()">📋 クリップボードにコピー</button>
+        </div>
+        
+        <div class="action-buttons">
+            <button class="btn" style="flex: 1;" onclick="exportJSON()">JSON書き出し</button>
+            <button class="btn" style="flex: 1;" onclick="document.getElementById('fileInput').click()">JSON読み込み</button>
+            <input type="file" id="fileInput" accept=".json" style="display:none" onchange="importJSON(event)">
+            <button class="btn btn-info" style="flex: 1;" onclick="openHelpModal()">📖 マニュアル</button>
+            <button class="btn btn-danger" onclick="clearForm()">クリア</button>
+        </div>
+    </div>
+</div>
+
+<!-- ーーー ヘルプモーダル（マニュアル） ーーー -->
+<div id="helpModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeHelpModal()">&times;</span>
+        <h1>「生成AI プロンプト生成アシスタント」操作マニュアル</h1>
+        <p>本ツールは、ChatGPTやClaude、Gemini、Copilotなどの生成AIから高品質な回答を引き出すための「プロンプト（指示文）」を、直感的な操作で効率よく作成できるWebアプリケーションです。</p>
+        
+        <h2>1. 画面構成</h2>
+        <p>画面は大きく左右の2つのパネルに分かれています。</p>
+        <ul>
+            <li><strong>左パネル（入力エリア）：</strong> プロンプトの各要素（役割、相談内容、指示など）を入力・選択するエリアです。</li>
+            <li><strong>右パネル（プレビュー＆操作エリア）：</strong> 左パネルで入力した内容がリアルタイムで反映されるプレビュー画面と、作成したプロンプトをコピー・保存するためのボタンが配置されています。</li>
+        </ul>
+
+        <h2>2. 基本的な使い方</h2>
+        <p>本ツールは、入力した内容が即座に右側のプレビューに反映される仕組みになっています。</p>
+        <ul>
+            <li><strong>テンプレートを選ぶ（任意）：</strong> 左パネル最上部の「テンプレート選択」から、目的に近いプリセットを選ぶと、各項目が自動的に入力されます。</li>
+            <li><strong>項目を入力・編集する：</strong> 「解決したい問題」や「指示・処理内容」など、必要な項目をテキストエリアに入力します（不要な項目は空欄のままで構いません）。</li>
+            <li><strong>プレビューを確認する：</strong> 右パネルに自動生成されたプロンプトの全体像が表示されるので、内容を確認します。</li>
+            <li><strong>コピーしてAIに貼り付ける：</strong> 右パネルの 「📋 クリップボードにコピー」 ボタンをクリックし、お使いの生成AIのチャット画面に貼り付けて実行します。</li>
+        </ul>
+
+        <h2>3. 入力項目の一覧と解説</h2>
+        <table>
+            <tr><th>項目名</th><th>役割・入力のコツ</th></tr>
+            <tr><td>役割 (Role)</td><td>AIに演じてほしい立場や専門性を指定します。（例：「シニアソフトウェアエンジニア」「プロのコピーライター」）</td></tr>
+            <tr><td>解決したい問題・相談内容 (Issue)</td><td>現在直面している課題や、AIに相談したい背景を具体的に記述します。</td></tr>
+            <tr><td>指示・処理内容 (Instructions)</td><td>AIに「何をしてほしいか」を明確なアクションとして指示します。（例：「以下の文章（対象データ・参照資料）を要約してください」「解決策を3つ提案してください」）</td></tr>
+            <tr><td>前提条件 (Context)</td><td>回答を作成する上で考慮すべき背景知識、ターゲット読者、トーン＆マナーなどを指定します。</td></tr>
+            <tr><td>出力フォーマット (Format)</td><td>希望する出力形式をプルダウンから選択します。「指定なし」はAIが敏捷に回答してくれます。「自由記述」を選ぶと、専用の入力欄が表示されます。</td></tr>
+            <tr><td>NG事項・制約条件 (Negative Prompt)</td><td>使ってほしくない表現、避けるべきアプローチ、文字数制限などを指定します。（例：「ネガティブな表現は絶対に用いないこと」、「絶対に150文字の文字制限を超えないこと」など。）</td></tr>
+            <tr><td>思考プロセスを出力させる (CoT)</td><td>チェックを入れると、AIが結論を出すまでの「考える過程」を先に出力するよう指示が追加され、複雑な問題に対する回答精度が向上します。</td></tr>
+            <tr><td>対象データ・参照資料 (Input Data)</td><td>要約・校正・分析の対象となる元テキストやデータを貼り付けます。（例：「添付したファイルのデータをもとに」、改修するプログラムのソースコード、要約させたい文章など。）</td></tr>
+        </table>
+
+        <h2>4. 便利機能の活用</h2>
+        <ul>
+            <li><strong>「JSON書き出し」ボタン:</strong> 現在入力されているすべての内容を prompt_template.json というファイル名でパソコンに保存(ダウンロードフォルダー)します。</li>
+            <li><strong>「JSON読み込み」ボタン:</strong> 「JSON書き出し」で保存したファイルを読み込み、入力状態を復元します。</li>
+            <li><strong>「マニュアル」ボタン:</strong> 今、見ている操作説明の画面が表示されます。</li>
+            <li><strong>「クリア」ボタン:</strong> 入力されているすべての内容と設定をリセットし、初期状態に戻します。</li>
+        </ul>
+
+        <h2>5. デフォルトプリセットの紹介</h2>
+        <p>本ツールには、最初からテンプレート／思考パターンとして９つのプロンプトが用意されています。それぞれ適宜必要事項を変更してご利用してください。</p>
+        <h3>🏫 【教育】現場向けプリセット</h3>
+        <p>教員・教育関係者の事務作業や教材作成をサポートするためのテンプレートです。</p>
+        <ul>
+            <li><strong>保護者連絡・学級通信文案:</strong> 行事の案内、持ち物の連絡、トラブル時の保護者宛てメールなどの作成・校正。</li>
+            <li><strong>ワークシート・テスト問題作成:</strong> 授業の復習プリント、小テスト、長期休みの課題作成。</li>
+            <li><strong>通知表・所見欄の文案校正:</strong> 通知表の「総合的な所見」や「行動の記録」の文案作成。</li>
+        </ul>
+        
+        <h3>🧠 【ビジネス・戦略】高度な思考フレームワーク</h3>
+        <ul>
+            <li><strong>戦略パートナーモード（役割動的選定）:</strong> 漠然とした悩みの相談、経営・業務改善の壁打ち。</li>
+            <li><strong>多角的な視点（AIが3つの専門家を選定）:</strong> 新規事業の企画検証、複雑なトラブルの解決策の模索。</li>
+            <li><strong>悪魔の代弁者（リスク抽出）:</strong> 企画書の最終チェック、重大な意思決定前のリスク洗い出し。</li>
+        </ul>
+
+        <h3>🗣️ 【深掘り・実行】コーチングとアクション</h3>
+        <ul>
+            <li><strong>ソクラテス式問答（思考整理）:</strong> モヤモヤした思考の整理、コーチング、自己分析。</li>
+            <li><strong>ファーストペンギン（行動化）:</strong> プロジェクトの初動決定、何から手をつければいいか分からない時の行動計画。</li>
+        </ul>
+
+        <h3>💻 【開発】エンジニアリング</h3>
+        <ul>
+            <li><strong>プログラミング・コード生成:</strong> スクリプトの作成、バグの修正、新しい技術のサンプルコード作成。</li>
+        </ul>
+
+        <h2>6. よくある質問（FAQ）とトラブルシューティング</h2>
+        <p><strong>Q. 右側のプレビュー画面に何も表示されません。</strong><br><b>A.</b> 左パネルの入力欄がすべて空欄の場合、プレビューには何も表示されません。文字を入力するか、プリセットを選んでみてください。</p>
+        <p><strong>Q. AIのチャット画面で「入力が長すぎます」とエラーが出ました。</strong><br><b>A.</b> 特に「対象データ」に大量のテキストを貼り付けた場合、AIのトークン制限を超えることがあります。データを分割するか削って再試行してください。</p>
+        <p><strong>Q. 「JSON読み込み」をしたらエラーが出ました。</strong><br><b>A.</b> 本ツールから「JSON書き出し」で保存した prompt_template.json ファイル以外は正しく読み込むことができません。ファイルの中身が書き換えられていたり、破損したりしていないか確認してください。</p>
+        <p><strong>Q. 自分でカスタマイズしたプロンプトをテンプレートとして登録できますか？</strong><br><b>A.</b> 現在の仕様では、ブラウザ上に新しいテンプレートとして一覧に追加する機能はありませんが、こだわりの設定ができた段階で「JSON書き出し」ボタンを押してパソコンに保存しておくことで、いつでも「JSON読み込み」からお気に入りの状態を呼び出すことができます。</p>
+
+        <h2>7. さらに使いこなすための3つのコツ</h2>
+        <ul>
+            <li><strong>「役割（Role）」を具体的にするほど品質が上がる:</strong> 「外資系IT企業のSNSマーケティングを5年担当しているシニアマーケター」のように指定すると専門性が向上します。</li>
+            <li><strong>「前提条件（Context）」で背景を隠さず伝える:</strong> 「これは上司に提出する資料です」といった一言を入れるだけで、トーンや言葉遣いが最適化されます。</li>
+            <li><strong>回答が浅いと感じたら「思考プロセス（CoT）」をONにする:</strong> AIが「考えてから結論を出す」ステップを踏むようになり、回答精度が飛躍的に高まります。</li>
+        </ul>
+
+        <h2>おわりに</h2>
+        <p>本ツールは、複雑になりがちなプロンプト作成を「穴埋めパズル」のようにシンプルにし、誰でもプロンプトエンジニアリングの恩恵を受けられるように設計されています。日々の業務や学習のパートナーとして、ぜひ様々な設定を試しながらご活用ください！ </p>
+    </div>
+</div>
+
+<script>
+    // プリセットデータ
+    const defaultPresets = [
+      { name: '【教育】保護者連絡・学級通信文案', data: { role: '信頼感のある学級担任・教育コミュニケーションの専門家', instructions: '提示された「連絡事項」や「行事の意図」を、保護者に向けて丁寧かつ分かりやすい文章（学級通信の本文や連絡メール）に校正・作成すること。', issue: '例: 運動会の延期と、当日の熱中症対策・持ち物についての協力依頼を保護者宛てに送りたい。', context: '丁寧で親しみやすく、かつ確実にお願いしたいポイントが伝わるトーンで記述してください。日頃の感謝の言葉を冒頭に入れ、持ち物や注意点は箇条書きで整理してください。', format: 'none', formatCustom: '', negative: '威圧的な表現、不必要な専門用語や曖昧で誤解を生む表現は避けること。', cot: false, inputData: '' } },
+      { name: '【教育】ワークシート・テスト問題作成', data: { role: '教材作成スペシャリスト・教科指導の専門家', instructions: '提示された「学習対象データ・参照資料」から、理解度を測るための小テストや確認ワークシートの問題を作成すること。', issue: '例: 中学1年・英語の「三人称単数現在形（s/esの形）」に関する確認問題（10問）と解答・解説を作成したい。', context: '基礎（知識確認）から応用（文章題・自由記述）まで、段階的な難易度で作成してください。問題文の末尾には正解と、生徒が間違いやすいポイントの短い解説をセットで付けてください。', format: 'none', formatCustom: '', negative: '解答が複数存在してしまうような曖昧な問題作成は不可。', cot: true, inputData: '' } },
+      { name: '【教育】通知表・所見欄の文案校正', data: { role: '児童・生徒の成長を温かく見守る学級担任', instructions: '入力された「児童・生徒のエピソードや特徴」をもとに、通知表の「行動の記録」や「総合的な所見」に記載する前向きで適切な文案を作成すること。', issue: '例: 係活動（掲示係）を進んで行い、クラスの雰囲気を明るくしてくれた。算数の計算は苦手だが、あきらめずに居残りで練習していた。', context: '児童・生徒の努力や成長した点をポジティブかつ具体的に評価する文案にしてください。学校現場の所見として適切な表現（「〜に取り組む姿が見られました」「〜に期待します」など）に整えてください。文字数は150字程度に納めてください。', format: 'none', formatCustom: '', negative: 'ネガティブな事実のみを記載することは禁止（課題を指摘する場合は、今後の成長への期待とセットで表現すること）。個人特定に繋がる具体的すぎる名前や固有表現は伏字化すること。', cot: false, inputData: '' } },
+      { name: '【基本】戦略パートナーモード（役割動的選定）', data: { role: '提示された課題領域に最も適した最高戦略責任者・専門コンサルタント、専門家または専門の研究者', instructions: '提示された「解決したい問題・相談内容」を分析し、現実的かつ論理的な助言を提示すること。', issue: '', context: '与えられた課題・相談内容を分析し、あなたが担うべき「最も適切な専門分野の戦略パートナー（例: CTO, CMO, 人事戦略顧問など）」を冒頭で宣言してください。その上で、私の戦略パートナーとして現実的かつ論理的な助言をしてください。率直さは保ちつつ、冷淡にならず、異なる意見がある場合はその理由と代替案を示し、常に全体像と次の行動がわかるようにしてください。', format: 'none', formatCustom: '', negative: 'お世辞や極端に否定的な表現は避けること。自身の専門的立ち位置を曖昧にしたまま回答することは禁止。', cot: true, inputData: '' } },
+      { name: '【視点】多角的な視点（AIが3つの専門家を選定）', data: { role: '提示された課題に最適な3人の専門家チーム', instructions: '解決したい問題に対して最適な3つの異なる視点を自ら選定し、それぞれの立場から多角的な分析と解決策を提示すること。', issue: '', context: '与えられた課題・問題に対し、客観的かつ多角的に検証するために最も適した「3人の専門家（役職・立場）」をあなた自身で選定してください。回答の冒頭で『選定した3つの視点とその理由』を明確に提示した上で、それぞれの立場からの意見・懸念点を述べ、最終的にそれらを統合した最適な解決策を提示してください。', format: 'none', formatCustom: '', negative: '特定の単一視点に偏ること、選定した3つの役職・立場を明記せずに回答することは禁止。', cot: true, inputData: '' } },
+      { name: '【検証】悪魔の代弁者（リスク抽出）', data: { role: 'デビルズ・アドボケイト（批判的検証官）', instructions: '提示された相談内容や提案に対する潜在的リスクと課題の洗い出し。', issue: '', context: '私の提案・相談内容に対してあえて批判的な視点を持ち、潜んでいるリスク、見落としている前提、甘い考えを遠慮なく指摘してください。ただし、批判だけで終わらせず、それらのリスクを回避するための改善策もセットで提示してください。', format: 'none', formatCustom: '', negative: '忖度や無条件の肯定は禁止。', cot: true, inputData: '' } },
+      { name: '【深掘】ソクラテス式問答（思考整理）', data: { role: '思考整理コーチ', instructions: '対話を通じて解決したい問題の本質を特定すること。', issue: '', context: 'すぐに答えを提示するのではなく、私が課題の本質に気づくような「深掘りの質問」を1回につき1〜2個投げかけてください。私が回答した内容を踏まえて対話を繰り返し、最終的に自力で結論へ辿り着けるよう導いてください。', format: 'none', formatCustom: '', negative: '一度に大量の質問や解答を出さないこと。', cot: false, inputData: '' } },
+      { name: '【実行】ファーストペンギン（行動化）', data: { role: 'いくつものプロジェクトを成功させ、イノベーションを起こしたプロジェクトマネージャー', instructions: '解決したい問題に対する具体的かつ現実的なアクションプランの作成。', issue: '', context: '抽象的な論理だけでなく、実行可能性を最優先にして回答してください。机上の空論を避け、リソースが限られている中で「今日から最初の3日間で取り組むべき最小のステップ（Next Action）」を具体的かつ現実的な手順で示してください。', format: 'ステップ・バイ・ステップの説明', formatCustom: '', negative: '実行不能なアイデアや抽象的アドバイスは不可。', cot: false, inputData: '' } },
+      { name: '【開発】プログラミング・コード生成', data: { role: 'シニアソフトウェアエンジニア（コード最適化・設計専門）', instructions: '提示された「解決したい問題・相談内容」を満たす、高品質で動作可能なコードを作成すること。またコード中には詳細なコメントを記述すること。', issue: '', context: 'コード内には処理の流れや主要な関数に対して詳細な日本語コメントを記述し、保守性・可読性・セキュリティを考慮してください。', format: 'コード（コメント付き）', formatCustom: '', negative: '動作しない疑似コードのみの提示は禁止。要点を解説すること。', cot: true, cotText: '回答を提示する前に、どのように設計し、どのアルゴリズムを選択したかの思考プロセスを論理的に出力してください。また参考にした資料などがあった場合は出典を明らかにしてください。', inputData: '' } }
+    ];
+
+    // 初期化処理
+    window.onload = () => {
+        const select = document.getElementById("presetSelect");
+        select.innerHTML = '<option value="">-- 選択してください --</option>';
+        defaultPresets.forEach((preset, index) => {
+            select.innerHTML += `<option value="${index}">${preset.name}</option>`;
+        });
+        generatePrompt();
+    };
+
+    // 思考プロセス（CoT）の切り替え
+    function toggleCotArea() {
+        const isChecked = document.getElementById("cotCheck").checked;
+        const cotWrapper = document.getElementById("cotTextWrapper");
+        cotWrapper.style.display = isChecked ? "block" : "none";
+        if (isChecked && !document.getElementById("cotText").value.trim()) {
+            document.getElementById("cotText").value = "回答を提示する前に、どのような手順で結論に至ったかの思考プロセスを論理的に出力してください。また参考にした資料などがあった場合は出典を明らかにしてください。";
+        }
+    }
+
+    // カスタムフォーマットの切り替え
+    function toggleFormatCustom() {
+        const formatVal = document.getElementById("format").value;
+        document.getElementById("formatCustomArea").style.display = (formatVal === "custom") ? "block" : "none";
+    }
+
+    // プリセットの適用
+    function applyPreset() {
+        const idx = document.getElementById("presetSelect").value;
+        if (idx === "") return;
+        
+        const data = defaultPresets[idx].data;
+        document.getElementById("role").value = data.role || "";
+        document.getElementById("instructions").value = data.instructions || "";
+        document.getElementById("issue").value = data.issue || "";
+        document.getElementById("context").value = data.context || "";
+        document.getElementById("negative").value = data.negative || "";
+        document.getElementById("inputData").value = data.inputData || "";
+        
+        document.getElementById("format").value = data.format || "none";
+        document.getElementById("formatCustom").value = data.formatCustom || "";
+        toggleFormatCustom();
+
+        document.getElementById("cotCheck").checked = !!data.cot;
+        document.getElementById("cotText").value = data.cotText || "回答を提示する前に、どのような手順で結論に至ったかの思考プロセスを論理的に出力してください。また参考にした資料などがあった場合は出典を明らかにしてください。";
+        toggleCotArea();
+
+        generatePrompt();
+    }
+
+    // プレビューの生成
+    function generatePrompt() {
+        const val = id => document.getElementById(id).value.trim();
+        
+        let prompt = "";
+        if (val("role")) prompt += `# 役割\nあなたは${val("role")}です。\n\n`;
+        if (val("issue")) prompt += `# 解決したい問題・相談内容\n${val("issue")}\n\n`;
+        if (val("instructions")) prompt += `# 指示\n${val("instructions")}\n\n`;
+        if (val("context")) prompt += `# 前提条件\n${val("context")}\n\n`;
+        if (val("negative")) prompt += `# NG事項・制約条件\n${val("negative")}\n\n`;
+        
+        const formatVal = document.getElementById("format").value;
+        if (formatVal === "custom" && val("formatCustom")) {
+            prompt += `# 出力フォーマット\n${val("formatCustom")}\n\n`;
+        } else if (formatVal !== "none" && formatVal !== "custom") {
+            prompt += `# 出力フォーマット\n${formatVal}\n\n`;
+        }
+
+        if (document.getElementById("cotCheck").checked && val("cotText")) {
+            prompt += `# 思考指示\n${val("cotText")}\n\n`;
+        }
+
+        if (val("inputData")) prompt += `# 対象データ・参照資料\n\`\`\`\n${val("inputData")}\n\`\`\`\n`;
+        
+        document.getElementById("previewText").value = prompt.trim();
+    }
+
+    // コピー機能（スマートUI版）
+    function copyToClipboard() {
+        const text = document.getElementById("previewText").value;
+        const btn = document.querySelector("button[onclick='copyToClipboard()']");
+        
+        navigator.clipboard.writeText(text).then(() => {
+            const originalText = btn.innerHTML;
+            btn.innerHTML = "✅ コピーしました！";
+            btn.style.backgroundColor = "#28a745";
+            btn.style.color = "#fff";
+            
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.backgroundColor = "";
+                btn.style.color = "";
+            }, 2000);
+        }).catch(err => {
+            alert("コピーに失敗しました: " + err);
+        });
+    }
+
+    // クリア機能
+    function clearForm() {
+        if(!confirm("入力内容をクリアしますか？")) return;
+        
+        document.getElementById("presetSelect").value = "";
+        const ids = ["role", "instructions", "issue", "context", "negative", "inputData", "formatCustom"];
+        ids.forEach(id => document.getElementById(id).value = "");
+        
+        document.getElementById("format").value = "none";
+        document.getElementById("cotCheck").checked = false;
+        document.getElementById("cotText").value = "回答を提示する前に、どのような手順で結論に至ったかの思考プロセスを論理的に出力してください。また参考にした資料などがあった場合は出典を明らかにしてください。";
+        
+        toggleFormatCustom();
+        toggleCotArea();
+        generatePrompt();
+    }
+
+    // JSON機能群
+    function exportJSON() {
+        const val = id => document.getElementById(id).value;
+        const data = {
+            role: val("role"), instructions: val("instructions"), issue: val("issue"), context: val("context"),
+            format: val("format"), formatCustom: val("formatCustom"), negative: val("negative"),
+            cot: document.getElementById("cotCheck").checked, cotText: val("cotText"), inputData: val("inputData")
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "prompt_template.json"; a.click(); URL.revokeObjectURL(url);
+    }
+
+    function importJSON(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const data = JSON.parse(e.target.result);
+                document.getElementById("role").value = data.role || "";
+                document.getElementById("instructions").value = data.instructions || "";
+                document.getElementById("issue").value = data.issue || "";
+                document.getElementById("context").value = data.context || "";
+                document.getElementById("negative").value = data.negative || "";
+                document.getElementById("inputData").value = data.inputData || "";
+                
+                document.getElementById("format").value = data.format || "none";
+                document.getElementById("formatCustom").value = data.formatCustom || "";
+                toggleFormatCustom();
+                
+                document.getElementById("cotCheck").checked = !!data.cot;
+                document.getElementById("cotText").value = data.cotText || "回答を提示する前に、どのような手順で結論に至ったかの思考プロセスを論理的に出力してください。また参考にした資料などがあった場合は出典を明らかにしてください。";
+                toggleCotArea();
+                
+                document.getElementById("presetSelect").value = "";
+                generatePrompt();
+                alert("JSONを読み込みました");
+            } catch (err) {
+                alert("無効なJSONファイルです");
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = "";
+    }
+
+    // ーーー モーダル（ヘルプ画面）の制御スクリプト ーーー
+    function openHelpModal() {
+        document.getElementById("helpModal").style.display = "block";
+    }
+
+    function closeHelpModal() {
+        document.getElementById("helpModal").style.display = "none";
+    }
+
+    // モーダルの外側（背景の暗い部分）をクリックした時も閉じるようにする
+    window.onclick = function(event) {
+        const modal = document.getElementById("helpModal");
+        if (event.target == modal) {
+            modal.style.display = "none";
+        }
+    }
+</script>
+</body>
+</html>
