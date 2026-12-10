@@ -47,8 +47,77 @@
     }
 
     header p {
-      margin: 0;
+      margin: 0 0 14px;
       color: var(--muted);
+    }
+
+    /* 動作確認済み端末の凡例 */
+    .device-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .legend-title {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* 端末丸バッジ共通スタイル */
+    .dev-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .dev-badge.sm {
+      width: 20px;
+      height: 20px;
+      font-size: 0.7rem;
+    }
+
+    /* 各OSのカラー設定 */
+    .dev-w {
+      background-color: #2563eb; /* 青丸：Windows */
+      color: #ffffff;
+    }
+
+    .dev-m {
+      background-color: #dc2626; /* 赤丸：Macintosh */
+      color: #ffffff;
+    }
+
+    .dev-p {
+      background-color: #f97316; /* オレンジ丸：iPad / iPhone */
+      color: #ffffff;
+    }
+
+    .dev-c {
+      background-color: #16a34a; /* グリーン丸：Chromebook */
+      color: #ffffff;
+    }
+
+    .dev-a {
+      background-color: #facc15; /* 黄色丸：Android */
+      color: #1f2328; /* 黄色の上でも読みやすい濃色文字 */
     }
 
     .category {
@@ -121,15 +190,32 @@
       padding: 10px 12px;
       font-size: 0.85rem;
       color: var(--muted);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .howto strong {
       color: var(--text);
     }
 
+    /* カード内の検証端末行 */
+    .verified-devices {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .verified-label {
+      font-weight: 600;
+      margin-right: 2px;
+    }
+
     .btn {
       display: inline-block;
+      width: 100%;
       text-align: center;
       padding: 8px 14px;
       border-radius: 6px;
@@ -200,6 +286,14 @@
   <header>
     <h1>SchoolApp DevLab（スクールアプリ開発ラボ）</h1>
     <p>授業や家庭学習で使えるWebアプリ・学習支援ツールをまとめています。外部広告やトラッキングは使用していません。</p>
+    <div class="device-legend" aria-label="動作確認済み端末の凡例">
+      <span class="legend-title">動作確認端末マーク：</span>
+      <span class="legend-item"><span class="dev-badge sm dev-w">W</span>Windows</span>
+      <span class="legend-item"><span class="dev-badge sm dev-m">M</span>Macintosh</span>
+      <span class="legend-item"><span class="dev-badge sm dev-p">P</span>iPad / iPhone</span>
+      <span class="legend-item"><span class="dev-badge sm dev-c">C</span>Chromebook</span>
+      <span class="legend-item"><span class="dev-badge sm dev-a">A</span>Android</span>
+    </div>
   </header>
 
   <!-- 1. 算数・数学ゲーム -->
@@ -217,7 +311,15 @@
             <strong>使い方：</strong>画面に表示される式を見て、先に計算すべき箇所や答えを素早くタップします。
           </div>
         </div>
-        <a class="btn" href="./apps/app0001/">アプリを開く</a>
+        <div>
+          <div class="verified-devices">
+            <span class="verified-label">検証端末：</span>
+            <span class="dev-badge dev-w" title="Windows">W</span>
+            <span class="dev-badge dev-m" title="Macintosh">M</span>
+            <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+          </div>
+          <a class="btn" href="./apps/app0001/">アプリを開く</a>
+        </div>
       </article>
 
       <article class="card">
@@ -231,7 +333,15 @@
             <strong>使い方：</strong>左右に表示された数を比べ、条件に合う方（または同じ）を選んで回答します。
           </div>
         </div>
-        <a class="btn" href="./apps/app0002/">アプリを開く</a>
+        <div>
+          <div class="verified-devices">
+            <span class="verified-label">検証端末：</span>
+            <span class="dev-badge dev-w" title="Windows">W</span>
+            <span class="dev-badge dev-m" title="Macintosh">M</span>
+            <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+          </div>
+          <a class="btn" href="./apps/app0002/">アプリを開く</a>
+        </div>
       </article>
 
       <article class="card">
@@ -245,7 +355,15 @@
             <strong>使い方：</strong>スライダーで数直線上の位置を決め、発射ボタンで狙いを定めて打ちます。
           </div>
         </div>
-        <a class="btn" href="./apps/app0003/">アプリを開く</a>
+        <div>
+          <div class="verified-devices">
+            <span class="verified-label">検証端末：</span>
+            <span class="dev-badge dev-w" title="Windows">W</span>
+            <span class="dev-badge dev-m" title="Macintosh">M</span>
+            <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+          </div>
+          <a class="btn" href="./apps/app0003/">アプリを開く</a>
+        </div>
       </article>
     </div>
   </section>
@@ -265,7 +383,15 @@
             <strong>使い方：</strong>お題のひらがなを見て、対応するローマ字を入力します。アルファベットに不慣れな方にとって画面上に交互に大文字・小文字のアルファベットパッドを利用することでアルファベットの形を覚えながらローマ字を習得できます。
           </div>
         </div>
-        <a class="btn" href="./apps/app0004/">アプリを開く</a>
+        <div>
+          <div class="verified-devices">
+            <span class="verified-label">検証端末：</span>
+            <span class="dev-badge dev-w" title="Windows">W</span>
+            <span class="dev-badge dev-m" title="Macintosh">M</span>
+            <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+          </div>
+          <a class="btn" href="./apps/app0004/">アプリを開く</a>
+        </div>
       </article>
 
       <article class="card">
@@ -279,7 +405,13 @@
             <strong>使い方：</strong>計算の種類を選んでスタートし、マス目に答えを入力してタイムや正答率を確認します。
           </div>
         </div>
-        <a class="btn disabled" href="./apps/app0005/">準備中</a>
+        <div>
+          <div class="verified-devices">
+            <span class="verified-label">検証端末：</span>
+            <span>公開前に検証予定</span>
+          </div>
+          <a class="btn disabled" href="./apps/app0005/">準備中</a>
+        </div>
       </article>
     </div>
   </section>
@@ -299,7 +431,15 @@
             <strong>使い方：</strong>教科・対象・目的などの項目を選ぶと、そのままコピーして使える指示文が生成されます。
           </div>
         </div>
-        <a class="btn" href="./apps/app1001/">アプリを開く</a>
+        <div>
+          <div class="verified-devices">
+            <span class="verified-label">検証端末：</span>
+            <span class="dev-badge dev-w" title="Windows">W</span>
+            <span class="dev-badge dev-m" title="Macintosh">M</span>
+            <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+          </div>
+          <a class="btn" href="./apps/app1001/">アプリを開く</a>
+        </div>
       </article>
 
       <article class="card">
@@ -313,7 +453,15 @@
             <strong>使い方：</strong>グラフの種類と数を決めて作成し、表示された棒や点を直接クリックして名前と数字を入力します。完成したグラフはPNG画像・PDF・CSVで保存できます。
           </div>
         </div>
-        <a class="btn" href="./apps/app1002/">アプリを開く</a>
+        <div>
+          <div class="verified-devices">
+            <span class="verified-label">検証端末：</span>
+            <span class="dev-badge dev-w" title="Windows">W</span>
+            <span class="dev-badge dev-m" title="Macintosh">M</span>
+            <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+          </div>
+          <a class="btn" href="./apps/app1002/">アプリを開く</a>
+        </div>
       </article>
 
       <article class="card">
@@ -327,12 +475,25 @@
             <strong>使い方：</strong>大型提示装置などとミラーリングしてご利用ください。
           </div>
         </div>
-        <a class="btn disabled" href="./apps/app0007/">準備中</a>
+        <div>
+          <div class="verified-devices">
+            <span class="verified-label">検証端末：</span>
+            <span>公開前に検証予定</span>
+          </div>
+          <a class="btn disabled" href="./apps/app0007/">準備中</a>
+        </div>
       </article>
     </div>
   </section>
 
   <footer>
+    <div class="footer-section">
+      <h2>ご利用環境・動作に関するご注意</h2>
+      <p>
+        公開前に十分な動作確認を行っておりますが、お使いの端末やネットワーク環境（フィルタリング設定やセキュリティ制限など）によっては、一部の機能や外部ライブラリの読み込みが正常に動作しない場合があります。アプリ側のプログラムだけでは対処が難しいケースもございますので、あらかじめご了承ください。授業等でご利用の際に動作しない場合は、学校・自治体のICT管理者様へご相談いただけますと幸いです。
+      </p>
+    </div>
+
     <div class="footer-section">
       <h2>ご要望・新規アプリのリクエスト</h2>
       <p>
