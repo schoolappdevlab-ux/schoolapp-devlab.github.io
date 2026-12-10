@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>かんたんグラフメーカー</title>
+  <!-- Chart.js と jsPDF の読み込み -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-color: #f4f8ff;
+      --card-bg: #ffffff;
+      --primary: #3b82f6;
+      --primary-dark: #2563eb;
+      --accent: #f59e0b;
+      --accent-dark: #d97706;
+      --success: #10b981;
+      --success-dark: #059669;
+      --csv-color: #6366f1;
+      --csv-dark: #4f46e5;
+      --text-main: #1e293b;
+      --text-sub: #475569;
+      --border: #cbd5e1;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 48px;
+      font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      color: #1d4ed8;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 16px;
+      color: var(--text-sub);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+      border: 2px solid #e2e8f0;
+    }
+
+    .step-badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: bold;
+      font-size: 14px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 20px;
+    }
+
+    /* グラフ種類タブ */
+    .type-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .type-btn {
+      padding: 14px 10px;
+      font-size: 18px;
+      font-weight: bold;
+      border: 3px solid var(--border);
+      border-radius: 14px;
+      background: #f8fafc;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .type-btn:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+
+    .type-btn.active {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: var(--primary-dark);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    /* 設定フォーム */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 15px;
+      font-weight: bold;
+      color: var(--text-sub);
+    }
+
+    .field input {
+      padding: 10px 12px;
+      font-size: 18px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      width: 100%;
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .create-btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 20px;
+      font-weight: bold;
+      color: #fff;
+      background: var(--primary);
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--primary-dark);
+      transition: transform 0.1s;
+    }
+
+    .create-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--primary-dark);
+    }
+
+    /* グラフエリア */
+    .guide-banner {
+      background: #fef3c7;
+      border: 2px solid #fcd34d;
+      color: #92400e;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 420px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* データ一覧チップ（0になってクリックしづらい時用の補助） */
+    .quick-list-area {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 2px dashed #e2e8f0;
+    }
+
+    .quick-list-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      font-size: 15px;
+      font-weight: bold;
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      background: #eff6ff;
+      border-color: var(--primary);
+    }
+
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* 保存ボタン */
+    .export-buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .export-btn {
+      padding: 14px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+
+    .btn-png {
+      background: var(--success);
+      box-shadow: 0 4px 0 var(--success-dark);
+    }
+
+    .btn-pdf {
+      background: var(--accent);
+      box-shadow: 0 4px 0 var(--accent-dark);
+    }
+
+    .btn-csv {
+      background: var(--csv-color);
+      box-shadow: 0 4px 0 var(--csv-dark);
+    }
+
+    /* 入力モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .modal-color-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .modal-field {
+      margin-bottom: 16px;
+    }
+
+    .modal-field label {
+      display: block;
+      font-size: 15px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: var(--text-sub);
+    }
+
+    .modal-field input[type="text"],
+    .modal-field input[type="number"] {
+      width: 100%;
+      padding: 12px;
+      font-size: 20px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .number-control-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-adjust-btn {
+      width: 48px;
+      height: 48px;
+      font-size: 24px;
+      font-weight: bold;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #f1f5f9;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-field input[type="range"] {
+      width: 100%;
+      margin-top: 10px;
+      height: 10px;
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .modal-cancel {
+      padding: 12px;
+      font-size: 18px;
+      font-weight: bold;
+      border: 2px solid var(--border);
+      background: #f8fafc;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .modal-save {
+      padding: 12px;
+      font-size: 18px;
+      font-weight: bold;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 600px) {
+      .type-buttons {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrapper {
+        height: 340px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>かんたんグラフメーカー</h1>
+      <p>グラフの ぼう・てん・ピース を クリックして すうじを いれよう！</p>
+    </header>
+
+    <!-- ステップ1：グラフの設定 -->
+    <section class="card">
+      <span class="step-badge">ステップ 1</span>
+      <h2>グラフの しゅるいと かずを きめる</h2>
+
+      <div class="type-buttons">
+        <button type="button" class="type-btn active" data-type="bar">ぼうグラフ</button>
+        <button type="button" class="type-btn" data-type="line">おれせんグラフ</button>
+        <button type="button" class="type-btn" data-type="pie">えんグラフ</button>
+      </div>
+
+      <div class="settings-grid">
+        <div class="field" style="grid-column: 1 / -1;">
+          <label for="chartTitleInput">グラフの タイトル</label>
+          <input type="text" id="chartTitleInput" value="わたしの グラフ" placeholder="例：すきな くだもの" />
+        </div>
+
+        <div class="field hidden" id="lineCountField">
+          <label for="lineCountInput">おれせんの 本数（1〜6）</label>
+          <input type="number" id="lineCountInput" min="1" max="6" value="2" />
+        </div>
+
+        <div class="field">
+          <label for="itemCountInput" id="itemCountLabel">データの けんすう（1〜12）</label>
+          <input type="number" id="itemCountInput" min="1" max="12" value="5" />
+        </div>
+
+        <div class="field" id="minValField">
+          <label for="minValInput">いちばん 小さい数（最小値）</label>
+          <input type="number" id="minValInput" value="0" />
+        </div>
+
+        <div class="field" id="maxValField">
+          <label for="maxValInput">いちばん 大きい数（最大値）</label>
+          <input type="number" id="maxValInput" value="10" />
+        </div>
+      </div>
+
+      <button type="button" class="create-btn" id="createGraphBtn">グラフを つくる！</button>
+    </section>
+
+    <!-- ステップ2：グラフ表示＆クリック入力 -->
+    <section class="card">
+      <span class="step-badge">ステップ 2</span>
+      <h2>グラフを クリックして データを いれる</h2>
+      <div class="guide-banner" id="guideText">
+        ぼう を クリックすると、なまえ と すうじ を かえられるよ！
+      </div>
+
+      <div class="canvas-wrapper">
+        <canvas id="mainChartCanvas"></canvas>
+      </div>
+
+      <div class="quick-list-area">
+        <div class="quick-list-title">いまの データいちらん（ここを クリックしても かえられるよ）</div>
+        <div class="quick-chips" id="quickChipsContainer"></div>
+      </div>
+    </section>
+
+    <!-- ステップ3：保存 -->
+    <section class="card">
+      <span class="step-badge">ステップ 3</span>
+      <h2>できあがった グラフを ほぞんする</h2>
+      <div class="export-buttons">
+        <button type="button" class="export-btn btn-png" id="downloadPngBtn">画像（PNG）で ほぞん</button>
+        <button type="button" class="export-btn btn-pdf" id="downloadPdfBtn">PDFで ほぞん</button>
+        <button type="button" class="export-btn btn-csv" id="downloadCsvBtn">CSVで ほぞん</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- データ入力用モーダル -->
+  <div class="modal-backdrop hidden" id="editModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="modal-color-badge" id="modalColorBadge"></span>
+        <h3 id="modalTitle">データの にゅうりょく</h3>
+      </div>
+
+      <div class="modal-field hidden" id="modalSeriesNameField">
+        <label for="modalSeriesNameInput">せんの なまえ（はんれい）</label>
+        <input type="text" id="modalSeriesNameInput" placeholder="例：Aさん" />
+      </div>
+
+      <div class="modal-field">
+        <label for="modalItemNameInput" id="modalItemNameLabel">こうもくの なまえ</label>
+        <input type="text" id="modalItemNameInput" placeholder="例：りんご" />
+      </div>
+
+      <div class="modal-field">
+        <label for="modalValueInput">すうじ</label>
+        <div class="number-control-row">
+          <button type="button" class="step-adjust-btn" id="decreaseValBtn">−</button>
+          <input type="number" id="modalValueInput" step="any" />
+          <button type="button" class="step-adjust-btn" id="increaseValBtn">＋</button>
+        </div>
+        <input type="range" id="modalValueSlider" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="modal-cancel" id="modalCancelBtn">やめる</button>
+        <button type="button" class="modal-save" id="modalSaveBtn">けってい！</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PALETTE = [
+      "#ef4444", "#3b82f6", "#10b981", "#f59e0b",
+      "#8b5cf6", "#ec4899", "#06b6d4", "#84cc16",
+      "#f97316", "#6366f1", "#14b8a6", "#eab308"
+    ];
+
+    const whiteBackgroundPlugin = {
+      id: "whiteBackground",
+      beforeDraw: (chart) => {
+        const { ctx, width, height } = chart;
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-over";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
+    };
+
+    const state = {
+      type: "bar",
+      title: "わたしの グラフ",
+      min: 0,
+      max: 10,
+      labels: [],
+      datasets: [],
+      editingTarget: null
+    };
+
+    let chartInstance = null;
+
+    const typeButtons = document.querySelectorAll(".type-btn");
+    const chartTitleInput = document.getElementById("chartTitleInput");
+    const lineCountField = document.getElementById("lineCountField");
+    const lineCountInput = document.getElementById("lineCountInput");
+    const itemCountLabel = document.getElementById("itemCountLabel");
+    const itemCountInput = document.getElementById("itemCountInput");
+    const minValField = document.getElementById("minValField");
+    const maxValField = document.getElementById("maxValField");
+    const minValInput = document.getElementById("minValInput");
+    const maxValInput = document.getElementById("maxValInput");
+    const createGraphBtn = document.getElementById("createGraphBtn");
+    const guideText = document.getElementById("guideText");
+    const quickChipsContainer = document.getElementById("quickChipsContainer");
+    const canvas = document.getElementById("mainChartCanvas");
+
+    const editModal = document.getElementById("editModal");
+    const modalColorBadge = document.getElementById("modalColorBadge");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalSeriesNameField = document.getElementById("modalSeriesNameField");
+    const modalSeriesNameInput = document.getElementById("modalSeriesNameInput");
+    const modalItemNameLabel = document.getElementById("modalItemNameLabel");
+    const modalItemNameInput = document.getElementById("modalItemNameInput");
+    const modalValueInput = document.getElementById("modalValueInput");
+    const modalValueSlider = document.getElementById("modalValueSlider");
+    const decreaseValBtn = document.getElementById("decreaseValBtn");
+    const increaseValBtn = document.getElementById("increaseValBtn");
+    const modalCancelBtn = document.getElementById("modalCancelBtn");
+    const modalSaveBtn = document.getElementById("modalSaveBtn");
+
+    function updateFormVisibility() {
+      if (state.type === "bar") {
+        lineCountField.classList.add("hidden");
+        minValField.classList.remove("hidden");
+        maxValField.classList.remove("hidden");
+        itemCountLabel.textContent = "ぼうの かず（1〜12）";
+        guideText.textContent = "ぼう を クリックすると、なまえ と すうじ を かえられるよ！";
+      } else if (state.type === "line") {
+        lineCountField.classList.remove("hidden");
+        minValField.classList.remove("hidden");
+        maxValField.classList.remove("hidden");
+        itemCountLabel.textContent = "1本のせんの データ数（2〜12）";
+        guideText.textContent = "せんの 上の まるい「てん」を クリックして すうじを いれよう！";
+      } else if (state.type === "pie") {
+        lineCountField.classList.add("hidden");
+        minValField.classList.add("hidden");
+        maxValField.classList.add("hidden");
+        itemCountLabel.textContent = "ピースの かず（2〜12）";
+        guideText.textContent = "えん の ピースを クリックすると、なまえ と すうじ を かえられるよ！";
+      }
+    }
+
+    typeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        typeButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.type = btn.dataset.type;
+        updateFormVisibility();
+        initializeGraphData();
+      });
+    });
+
+    function initializeGraphData() {
+      state.title = chartTitleInput.value.trim() || "わたしの グラフ";
+
+      let itemCount = parseInt(itemCountInput.value, 10) || 5;
+      itemCount = Math.max(state.type === "bar" ? 1 : 2, Math.min(12, itemCount));
+      itemCountInput.value = itemCount;
+
+      let minVal = parseFloat(minValInput.value);
+      let maxVal = parseFloat(maxValInput.value);
+      if (isNaN(minVal)) minVal = 0;
+      if (isNaN(maxVal)) maxVal = 10;
+      if (minVal >= maxVal) {
+        maxVal = minVal + 10;
+        maxValInput.value = maxVal;
+      }
+      state.min = minVal;
+      state.max = maxVal;
+
+      if (state.type === "bar") {
+        state.labels = Array.from({ length: itemCount }, (_, i) => `こうもく${i + 1}`);
+        state.datasets = [{
+          label: "すうじ",
+          data: Array(itemCount).fill(maxVal),
+          backgroundColor: Array.from({ length: itemCount }, (_, i) => PALETTE[i % PALETTE.length]),
+          borderRadius: 8
+        }];
+      } else if (state.type === "line") {
+        let lineCount = parseInt(lineCountInput.value, 10) || 2;
+        lineCount = Math.max(1, Math.min(6, lineCount));
+        lineCountInput.value = lineCount;
+
+        state.labels = Array.from({ length: itemCount }, (_, i) => `${i + 1}ばんめ`);
+        const span = maxVal - minVal;
+
+        state.datasets = Array.from({ length: lineCount }, (_, lineIdx) => {
+          const color = PALETTE[lineIdx % PALETTE.length];
+          const offsetRatio = lineCount === 1 ? 1 : 1 - (lineIdx * 0.12);
+          const initialVal = Math.round((minVal + span * Math.max(0.2, offsetRatio)) * 10) / 10;
+
+          return {
+            label: `せん${lineIdx + 1}`,
+            data: Array(itemCount).fill(initialVal),
+            borderColor: color,
+            backgroundColor: color,
+            borderWidth: 4,
+            pointRadius: 10,
+            pointHoverRadius: 13,
+            tension: 0
+          };
+        });
+      } else if (state.type === "pie") {
+        state.labels = Array.from({ length: itemCount }, (_, i) => `こうもく${i + 1}`);
+        state.datasets = [{
+          label: "すうじ",
+          data: Array(itemCount).fill(1),
+          backgroundColor: Array.from({ length: itemCount }, (_, i) => PALETTE[i % PALETTE.length]),
+          borderColor: "#ffffff",
+          borderWidth: 3
+        }];
+      }
+
+      renderChart();
+      renderQuickChips();
+    }
+
+    function renderChart() {
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      const isPie = state.type === "pie";
+      const isLine = state.type === "line";
+
+      chartInstance = new Chart(canvas, {
+        type: state.type,
+        data: {
+          labels: state.labels,
+          datasets: state.datasets
+        },
+        plugins: [whiteBackgroundPlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: {
+            duration: 250
+          },
+          plugins: {
+            title: {
+              display: true,
+              text: state.title,
+              font: { size: 22, weight: "bold" },
+              color: "#1e293b",
+              padding: { top: 8, bottom: 16 }
+            },
+            legend: {
+              display: isPie || isLine,
+              position: "bottom",
+              labels: {
+                font: { size: 15, weight: "bold" },
+                padding: 16
+              }
+            },
+            tooltip: {
+              titleFont: { size: 16 },
+              bodyFont: { size: 16 }
+            }
+          },
+          scales: isPie ? {} : {
+            x: {
+              ticks: {
+                font: { size: 15, weight: "bold" },
+                color: "#334155"
+              }
+            },
+            y: {
+              min: state.min,
+              max: state.max,
+              ticks: {
+                font: { size: 14, weight: "bold" },
+                color: "#334155"
+              }
+            }
+          },
+          onHover: (event, elements) => {
+            event.native.target.style.cursor = elements.length > 0 ? "pointer" : "default";
+          }
+        }
+      });
+    }
+
+    canvas.addEventListener("click", (evt) => {
+      if (!chartInstance) return;
+      const points = chartInstance.getElementsAtEventForMode(
+        evt,
+        "nearest",
+        { intersect: true },
+        true
+      );
+
+      if (points.length > 0) {
+        const { datasetIndex, index } = points[0];
+        openEditModal(datasetIndex, index);
+      }
+    });
+
+    function renderQuickChips() {
+      quickChipsContainer.innerHTML = "";
+
+      state.datasets.forEach((ds, dsIdx) => {
+        ds.data.forEach((val, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip-btn";
+
+          const color = Array.isArray(ds.backgroundColor)
+            ? ds.backgroundColor[idx]
+            : ds.borderColor;
+
+          const prefix = state.type === "line" ? `[${ds.label}] ` : "";
+          btn.innerHTML = `
+            <span class="color-dot" style="background:${color}"></span>
+            <span>${prefix}${state.labels[idx]}：${val}</span>
+          `;
+          btn.addEventListener("click", () => openEditModal(dsIdx, idx));
+          quickChipsContainer.appendChild(btn);
+        });
+      });
+    }
+
+    function openEditModal(datasetIndex, index) {
+      state.editingTarget = { datasetIndex, index };
+      const ds = state.datasets[datasetIndex];
+      const currentVal = ds.data[index];
+      const color = Array.isArray(ds.backgroundColor)
+        ? ds.backgroundColor[index]
+        : ds.borderColor;
+
+      modalColorBadge.style.backgroundColor = color;
+      modalItemNameInput.value = state.labels[index];
+      modalValueInput.value = currentVal;
+
+      if (state.type === "line") {
+        modalTitle.textContent = `${ds.label} の てんを へんしゅう`;
+        modalSeriesNameField.classList.remove("hidden");
+        modalSeriesNameInput.value = ds.label;
+        modalItemNameLabel.textContent = "よこじくの なまえ";
+      } else {
+        modalTitle.textContent = `${state.labels[index]} を へんしゅう`;
+        modalSeriesNameField.classList.add("hidden");
+        modalItemNameLabel.textContent = "こうもくの なまえ";
+      }
+
+      if (state.type === "pie") {
+        modalValueSlider.min = 0;
+        modalValueSlider.max = Math.max(100, currentVal * 2);
+        modalValueSlider.step = 1;
+      } else {
+        modalValueSlider.min = state.min;
+        modalValueSlider.max = state.max;
+        const range = state.max - state.min;
+        modalValueSlider.step = range <= 5 ? 0.1 : 1;
+      }
+      modalValueSlider.value = currentVal;
+
+      editModal.classList.remove("hidden");
+      modalValueInput.focus();
+      modalValueInput.select();
+    }
+
+    function closeEditModal() {
+      editModal.classList.add("hidden");
+      state.editingTarget = null;
+    }
+
+    modalValueSlider.addEventListener("input", () => {
+      modalValueInput.value = modalValueSlider.value;
+    });
+
+    modalValueInput.addEventListener("input", () => {
+      const num = parseFloat(modalValueInput.value);
+      if (!isNaN(num)) {
+        modalValueSlider.value = num;
+      }
+    });
+
+    decreaseValBtn.addEventListener("click", () => {
+      const step = parseFloat(modalValueSlider.step) || 1;
+      let val = (parseFloat(modalValueInput.value) || 0) - step;
+      if (state.type === "pie") {
+        val = Math.max(0, val);
+      } else {
+        val = Math.max(state.min, val);
+      }
+      val = Math.round(val * 100) / 100;
+      modalValueInput.value = val;
+      modalValueSlider.value = val;
+    });
+
+    increaseValBtn.addEventListener("click", () => {
+      const step = parseFloat(modalValueSlider.step) || 1;
+      let val = (parseFloat(modalValueInput.value) || 0) + step;
+      if (state.type !== "pie") {
+        val = Math.min(state.max, val);
+      }
+      val = Math.round(val * 100) / 100;
+      modalValueInput.value = val;
+      modalValueSlider.value = val;
+    });
+
+    modalSaveBtn.addEventListener("click", () => {
+      if (!state.editingTarget) return;
+      const { datasetIndex, index } = state.editingTarget;
+
+      const newName = modalItemNameInput.value.trim();
+      if (newName) {
+        state.labels[index] = newName;
+      }
+
+      if (state.type === "line") {
+        const newSeriesName = modalSeriesNameInput.value.trim();
+        if (newSeriesName) {
+          state.datasets[datasetIndex].label = newSeriesName;
+        }
+      }
+
+      let newVal = parseFloat(modalValueInput.value);
+      if (isNaN(newVal)) newVal = state.type === "pie" ? 0 : state.min;
+
+      if (state.type === "pie") {
+        newVal = Math.max(0, newVal);
+      } else {
+        newVal = Math.max(state.min, Math.min(state.max, newVal));
+      }
+
+      state.datasets[datasetIndex].data[index] = newVal;
+
+      chartInstance.update();
+      renderQuickChips();
+      closeEditModal();
+    });
+
+    modalCancelBtn.addEventListener("click", closeEditModal);
+    editModal.addEventListener("click", (e) => {
+      if (e.target === editModal) closeEditModal();
+    });
+
+    chartTitleInput.addEventListener("input", () => {
+      state.title = chartTitleInput.value.trim() || "わたしの グラフ";
+      if (chartInstance) {
+        chartInstance.options.plugins.title.text = state.title;
+        chartInstance.update();
+      }
+    });
+
+    createGraphBtn.addEventListener("click", initializeGraphData);
+
+    // PNG保存
+    document.getElementById("downloadPngBtn").addEventListener("click", () => {
+      if (!chartInstance) return;
+      const link = document.createElement("a");
+      link.download = `${state.title || "graph"}.png`;
+      link.href = canvas.toDataURL("image/png", 1.0);
+      link.click();
+    });
+
+    // PDF保存
+    document.getElementById("downloadPdfBtn").addEventListener("click", () => {
+      if (!chartInstance) return;
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 15;
+      const maxW = pageWidth - margin * 2;
+      const maxH = pageHeight - margin * 2;
+
+      const ratio = canvas.width / canvas.height;
+      let imgW = maxW;
+      let imgH = imgW / ratio;
+      if (imgH > maxH) {
+        imgH = maxH;
+        imgW = imgH * ratio;
+      }
+
+      const x = (pageWidth - imgW) / 2;
+      const y = (pageHeight - imgH) / 2;
+
+      const imgData = canvas.toDataURL("image/png", 1.0);
+      pdf.addImage(imgData, "PNG", x, y, imgW, imgH);
+      pdf.save(`${state.title || "graph"}.pdf`);
+    });
+
+    // CSVセルのエスケープ処理
+    function escapeCsvCell(value) {
+      const str = String(value ?? "");
+      if (/[",\r\n]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    // CSV保存（Excel文字化け防止のためUTF-8 BOMを付与）
+    document.getElementById("downloadCsvBtn").addEventListener("click", () => {
+      const rows = [];
+
+      if (state.type === "line") {
+        rows.push(["線の名前", "項目", "値"].map(escapeCsvCell).join(","));
+        state.datasets.forEach((ds) => {
+          ds.data.forEach((val, idx) => {
+            rows.push([ds.label, state.labels[idx], val].map(escapeCsvCell).join(","));
+          });
+        });
+      } else {
+        rows.push(["項目", "値"].map(escapeCsvCell).join(","));
+        const vals = state.datasets[0]?.data || [];
+        state.labels.forEach((label, idx) => {
+          rows.push([label, vals[idx] ?? ""].map(escapeCsvCell).join(","));
+        });
+      }
+
+      const bom = "\uFEFF";
+      const csvContent = bom + rows.join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.download = `${state.title || "graph"}.csv`;
+      link.href = url;
+      link.click();
+
+      URL.revokeObjectURL(url);
+    });
+
+    updateFormVisibility();
+    initializeGraphData();
+  </script>
+</body>
+</html>
