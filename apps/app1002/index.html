@@ -17,6 +17,8 @@
       --accent-dark: #d97706;
       --success: #10b981;
       --success-dark: #059669;
+      --jpg-color: #0ea5e9;
+      --jpg-dark: #0284c7;
       --csv-color: #6366f1;
       --csv-dark: #4f46e5;
       --text-main: #1e293b;
@@ -136,7 +138,8 @@
       color: var(--text-sub);
     }
 
-    .field input {
+    .field input[type="text"],
+    .field input[type="number"] {
       padding: 10px 12px;
       font-size: 18px;
       border: 2px solid var(--border);
@@ -147,6 +150,62 @@
     .field input:focus {
       outline: none;
       border-color: var(--primary);
+    }
+
+    /* 円グラフ用ラジオボタンパネル */
+    .pie-mode-box {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .pie-mode-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+    }
+
+    .radio-group {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: all 0.15s;
+    }
+
+    .radio-option:has(input:checked) {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary-dark);
+    }
+
+    .radio-option input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .pie-total-row {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed #cbd5e1;
+      max-width: 280px;
     }
 
     .hidden {
@@ -181,8 +240,27 @@
       border-radius: 12px;
       font-size: 16px;
       font-weight: bold;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       text-align: center;
+    }
+
+    /* 円グラフの合計ステータスバー */
+    .pie-status-banner {
+      background: #ecfdf5;
+      border: 2px solid #6ee7b7;
+      color: #065f46;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .pie-status-banner.warning {
+      background: #fff1f2;
+      border-color: #fda4af;
+      color: #9f1239;
     }
 
     .canvas-wrapper {
@@ -195,7 +273,7 @@
       border: 1px solid #e2e8f0;
     }
 
-    /* データ一覧チップ（0になってクリックしづらい時用の補助） */
+    /* データ一覧チップ */
     .quick-list-area {
       margin-top: 16px;
       padding-top: 14px;
@@ -243,7 +321,7 @@
     /* 保存ボタン */
     .export-buttons {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 14px;
     }
 
@@ -255,11 +333,21 @@
       border: none;
       border-radius: 14px;
       cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .export-btn:active {
+      transform: translateY(2px);
     }
 
     .btn-png {
       background: var(--success);
       box-shadow: 0 4px 0 var(--success-dark);
+    }
+
+    .btn-jpg {
+      background: var(--jpg-color);
+      box-shadow: 0 4px 0 var(--jpg-dark);
     }
 
     .btn-pdf {
@@ -337,6 +425,20 @@
       display: flex;
       align-items: center;
       gap: 8px;
+    }
+
+    .unit-badge {
+      font-size: 18px;
+      font-weight: bold;
+      color: var(--text-sub);
+      min-width: 28px;
+    }
+
+    .modal-hint {
+      margin-top: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--primary-dark);
     }
 
     .step-adjust-btn {
@@ -441,6 +543,30 @@
         </div>
       </div>
 
+      <!-- 円グラフ専用：入力方式の選択ラジオボタン -->
+      <div class="pie-mode-box hidden" id="pieModeBox">
+        <div class="pie-mode-title">すうじの いれかたを えらぼう</div>
+        <div class="radio-group">
+          <label class="radio-option">
+            <input type="radio" name="pieInputMode" value="percent" checked />
+            <span>① ％（100）で いれる</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="pieInputMode" value="degree" />
+            <span>② 角度（360°）で いれる</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="pieInputMode" value="total" />
+            <span>③ 合計を きめて いれる</span>
+          </label>
+        </div>
+
+        <div class="field pie-total-row hidden" id="pieCustomTotalField">
+          <label for="pieCustomTotalInput">ぜんぶの ごうけい（総数）</label>
+          <input type="number" id="pieCustomTotalInput" min="1" value="20" />
+        </div>
+      </div>
+
       <button type="button" class="create-btn" id="createGraphBtn">グラフを つくる！</button>
     </section>
 
@@ -451,6 +577,8 @@
       <div class="guide-banner" id="guideText">
         ぼう を クリックすると、なまえ と すうじ を かえられるよ！
       </div>
+
+      <div class="pie-status-banner hidden" id="pieStatusBanner"></div>
 
       <div class="canvas-wrapper">
         <canvas id="mainChartCanvas"></canvas>
@@ -468,6 +596,7 @@
       <h2>できあがった グラフを ほぞんする</h2>
       <div class="export-buttons">
         <button type="button" class="export-btn btn-png" id="downloadPngBtn">画像（PNG）で ほぞん</button>
+        <button type="button" class="export-btn btn-jpg" id="downloadJpgBtn">画像（JPEG）で ほぞん</button>
         <button type="button" class="export-btn btn-pdf" id="downloadPdfBtn">PDFで ほぞん</button>
         <button type="button" class="export-btn btn-csv" id="downloadCsvBtn">CSVで ほぞん</button>
       </div>
@@ -493,12 +622,14 @@
       </div>
 
       <div class="modal-field">
-        <label for="modalValueInput">すうじ</label>
+        <label for="modalValueInput" id="modalValueLabel">すうじ</label>
         <div class="number-control-row">
           <button type="button" class="step-adjust-btn" id="decreaseValBtn">−</button>
           <input type="number" id="modalValueInput" step="any" />
+          <span class="unit-badge hidden" id="modalUnitBadge"></span>
           <button type="button" class="step-adjust-btn" id="increaseValBtn">＋</button>
         </div>
+        <div class="modal-hint hidden" id="modalPieHint"></div>
         <input type="range" id="modalValueSlider" />
       </div>
 
@@ -533,6 +664,8 @@
       title: "わたしの グラフ",
       min: 0,
       max: 10,
+      pieMode: "percent", // 'percent' | 'degree' | 'total'
+      pieTargetTotal: 100,
       labels: [],
       datasets: [],
       editingTarget: null
@@ -550,6 +683,13 @@
     const maxValField = document.getElementById("maxValField");
     const minValInput = document.getElementById("minValInput");
     const maxValInput = document.getElementById("maxValInput");
+
+    const pieModeBox = document.getElementById("pieModeBox");
+    const pieModeRadios = document.querySelectorAll('input[name="pieInputMode"]');
+    const pieCustomTotalField = document.getElementById("pieCustomTotalField");
+    const pieCustomTotalInput = document.getElementById("pieCustomTotalInput");
+    const pieStatusBanner = document.getElementById("pieStatusBanner");
+
     const createGraphBtn = document.getElementById("createGraphBtn");
     const guideText = document.getElementById("guideText");
     const quickChipsContainer = document.getElementById("quickChipsContainer");
@@ -562,32 +702,66 @@
     const modalSeriesNameInput = document.getElementById("modalSeriesNameInput");
     const modalItemNameLabel = document.getElementById("modalItemNameLabel");
     const modalItemNameInput = document.getElementById("modalItemNameInput");
+    const modalValueLabel = document.getElementById("modalValueLabel");
     const modalValueInput = document.getElementById("modalValueInput");
+    const modalUnitBadge = document.getElementById("modalUnitBadge");
+    const modalPieHint = document.getElementById("modalPieHint");
     const modalValueSlider = document.getElementById("modalValueSlider");
     const decreaseValBtn = document.getElementById("decreaseValBtn");
     const increaseValBtn = document.getElementById("increaseValBtn");
     const modalCancelBtn = document.getElementById("modalCancelBtn");
     const modalSaveBtn = document.getElementById("modalSaveBtn");
 
+    function getSelectedPieMode() {
+      const checked = document.querySelector('input[name="pieInputMode"]:checked');
+      return checked ? checked.value : "percent";
+    }
+
+    function getPieUnit() {
+      if (state.pieMode === "percent") return "％";
+      if (state.pieMode === "degree") return "°";
+      return "";
+    }
+
+    function getPieTargetTotal() {
+      if (state.pieMode === "percent") return 100;
+      if (state.pieMode === "degree") return 360;
+      const custom = parseFloat(pieCustomTotalInput.value);
+      return !isNaN(custom) && custom > 0 ? custom : 20;
+    }
+
     function updateFormVisibility() {
       if (state.type === "bar") {
         lineCountField.classList.add("hidden");
         minValField.classList.remove("hidden");
         maxValField.classList.remove("hidden");
+        pieModeBox.classList.add("hidden");
+        pieStatusBanner.classList.add("hidden");
         itemCountLabel.textContent = "ぼうの かず（1〜12）";
         guideText.textContent = "ぼう を クリックすると、なまえ と すうじ を かえられるよ！";
       } else if (state.type === "line") {
         lineCountField.classList.remove("hidden");
         minValField.classList.remove("hidden");
         maxValField.classList.remove("hidden");
+        pieModeBox.classList.add("hidden");
+        pieStatusBanner.classList.add("hidden");
         itemCountLabel.textContent = "1本のせんの データ数（2〜12）";
         guideText.textContent = "せんの 上の まるい「てん」を クリックして すうじを いれよう！";
       } else if (state.type === "pie") {
         lineCountField.classList.add("hidden");
         minValField.classList.add("hidden");
         maxValField.classList.add("hidden");
+        pieModeBox.classList.remove("hidden");
+        pieStatusBanner.classList.remove("hidden");
         itemCountLabel.textContent = "ピースの かず（2〜12）";
         guideText.textContent = "えん の ピースを クリックすると、なまえ と すうじ を かえられるよ！";
+
+        const mode = getSelectedPieMode();
+        if (mode === "total") {
+          pieCustomTotalField.classList.remove("hidden");
+        } else {
+          pieCustomTotalField.classList.add("hidden");
+        }
       }
     }
 
@@ -600,6 +774,39 @@
         initializeGraphData();
       });
     });
+
+    pieModeRadios.forEach((radio) => {
+      radio.addEventListener("change", () => {
+        updateFormVisibility();
+        initializeGraphData();
+      });
+    });
+
+    // 円グラフの合計ステータス表示を更新
+    function updatePieStatusBanner() {
+      if (state.type !== "pie") {
+        pieStatusBanner.classList.add("hidden");
+        return;
+      }
+
+      pieStatusBanner.classList.remove("hidden");
+      const data = state.datasets[0]?.data || [];
+      const currentSum = Math.round(data.reduce((acc, v) => acc + v, 0) * 100) / 100;
+      const target = state.pieTargetTotal;
+      const unit = getPieUnit();
+      const diff = Math.round((target - currentSum) * 100) / 100;
+
+      if (Math.abs(diff) < 0.001) {
+        pieStatusBanner.classList.remove("warning");
+        pieStatusBanner.textContent = `いまの ごうけい：${currentSum}${unit} ／ ぴったり ${target}${unit} になったよ！`;
+      } else if (diff > 0) {
+        pieStatusBanner.classList.remove("warning");
+        pieStatusBanner.textContent = `いまの ごうけい：${currentSum}${unit} ／ ${target}${unit} まで あと ${diff}${unit}`;
+      } else {
+        pieStatusBanner.classList.add("warning");
+        pieStatusBanner.textContent = `いまの ごうけい：${currentSum}${unit} ／ ${target}${unit} より ${Math.abs(diff)}${unit} おおいよ！`;
+      }
+    }
 
     function initializeGraphData() {
       state.title = chartTitleInput.value.trim() || "わたしの グラフ";
@@ -652,10 +859,22 @@
           };
         });
       } else if (state.type === "pie") {
+        state.pieMode = getSelectedPieMode();
+        state.pieTargetTotal = getPieTargetTotal();
+        if (state.pieMode === "total") {
+          pieCustomTotalInput.value = state.pieTargetTotal;
+        }
+
+        // 目標合計を件数で等分した初期値をセット（端数は最後のピースで調整）
+        const baseVal = Math.floor((state.pieTargetTotal / itemCount) * 10) / 10;
+        const initialValues = Array(itemCount).fill(baseVal);
+        const currentSum = Math.round(baseVal * (itemCount - 1) * 10) / 10;
+        initialValues[itemCount - 1] = Math.round((state.pieTargetTotal - currentSum) * 10) / 10;
+
         state.labels = Array.from({ length: itemCount }, (_, i) => `こうもく${i + 1}`);
         state.datasets = [{
           label: "すうじ",
-          data: Array(itemCount).fill(1),
+          data: initialValues,
           backgroundColor: Array.from({ length: itemCount }, (_, i) => PALETTE[i % PALETTE.length]),
           borderColor: "#ffffff",
           borderWidth: 3
@@ -664,6 +883,7 @@
 
       renderChart();
       renderQuickChips();
+      updatePieStatusBanner();
     }
 
     function renderChart() {
@@ -673,6 +893,7 @@
 
       const isPie = state.type === "pie";
       const isLine = state.type === "line";
+      const unit = isPie ? getPieUnit() : "";
 
       chartInstance = new Chart(canvas, {
         type: state.type,
@@ -705,7 +926,21 @@
             },
             tooltip: {
               titleFont: { size: 16 },
-              bodyFont: { size: 16 }
+              bodyFont: { size: 16 },
+              callbacks: {
+                label: (context) => {
+                  const label = context.label || context.dataset.label || "";
+                  const val = context.parsed.y !== undefined ? context.parsed.y : context.parsed;
+                  if (isPie) {
+                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                    const pct = total > 0 ? Math.round((val / total) * 1000) / 10 : 0;
+                    return state.pieMode === "percent"
+                      ? ` ${label}：${val}％`
+                      : ` ${label}：${val}${unit}（${pct}％）`;
+                  }
+                  return ` ${context.dataset.label}：${val}`;
+                }
+              }
             }
           },
           scales: isPie ? {} : {
@@ -748,6 +983,7 @@
 
     function renderQuickChips() {
       quickChipsContainer.innerHTML = "";
+      const unit = state.type === "pie" ? getPieUnit() : "";
 
       state.datasets.forEach((ds, dsIdx) => {
         ds.data.forEach((val, idx) => {
@@ -762,7 +998,7 @@
           const prefix = state.type === "line" ? `[${ds.label}] ` : "";
           btn.innerHTML = `
             <span class="color-dot" style="background:${color}"></span>
-            <span>${prefix}${state.labels[idx]}：${val}</span>
+            <span>${prefix}${state.labels[idx]}：${val}${unit}</span>
           `;
           btn.addEventListener("click", () => openEditModal(dsIdx, idx));
           quickChipsContainer.appendChild(btn);
@@ -794,17 +1030,44 @@
       }
 
       if (state.type === "pie") {
+        const unit = getPieUnit();
+        const target = state.pieTargetTotal;
+        const otherSum = ds.data.reduce((sum, v, i) => (i === index ? sum : sum + v), 0);
+        const remainingForThis = Math.max(0, Math.round((target - otherSum) * 100) / 100);
+
+        if (state.pieMode === "percent") {
+          modalValueLabel.textContent = "わりあい（％）";
+        } else if (state.pieMode === "degree") {
+          modalValueLabel.textContent = "かくど（°）";
+        } else {
+          modalValueLabel.textContent = `すうじ（ぜんぶで ${target}）`;
+        }
+
+        if (unit) {
+          modalUnitBadge.textContent = unit;
+          modalUnitBadge.classList.remove("hidden");
+        } else {
+          modalUnitBadge.classList.add("hidden");
+        }
+
+        modalPieHint.textContent = `ほかの ピースの ごうけい：${Math.round(otherSum * 100) / 100}${unit}（あと ${remainingForThis}${unit} で ぴったり！）`;
+        modalPieHint.classList.remove("hidden");
+
         modalValueSlider.min = 0;
-        modalValueSlider.max = Math.max(100, currentVal * 2);
-        modalValueSlider.step = 1;
+        modalValueSlider.max = Math.max(target, currentVal);
+        modalValueSlider.step = target <= 10 ? 0.1 : 1;
       } else {
+        modalValueLabel.textContent = "すうじ";
+        modalUnitBadge.classList.add("hidden");
+        modalPieHint.classList.add("hidden");
+
         modalValueSlider.min = state.min;
         modalValueSlider.max = state.max;
         const range = state.max - state.min;
         modalValueSlider.step = range <= 5 ? 0.1 : 1;
       }
-      modalValueSlider.value = currentVal;
 
+      modalValueSlider.value = currentVal;
       editModal.classList.remove("hidden");
       modalValueInput.focus();
       modalValueInput.select();
@@ -879,6 +1142,7 @@
 
       chartInstance.update();
       renderQuickChips();
+      updatePieStatusBanner();
       closeEditModal();
     });
 
@@ -903,6 +1167,15 @@
       const link = document.createElement("a");
       link.download = `${state.title || "graph"}.png`;
       link.href = canvas.toDataURL("image/png", 1.0);
+      link.click();
+    });
+
+    // JPEG保存
+    document.getElementById("downloadJpgBtn").addEventListener("click", () => {
+      if (!chartInstance) return;
+      const link = document.createElement("a");
+      link.download = `${state.title || "graph"}.jpg`;
+      link.href = canvas.toDataURL("image/jpeg", 0.95);
       link.click();
     });
 
@@ -953,6 +1226,16 @@
           ds.data.forEach((val, idx) => {
             rows.push([ds.label, state.labels[idx], val].map(escapeCsvCell).join(","));
           });
+        });
+      } else if (state.type === "pie") {
+        const vals = state.datasets[0]?.data || [];
+        const total = vals.reduce((a, b) => a + b, 0);
+        const unitLabel = state.pieMode === "percent" ? "割合(%)" : state.pieMode === "degree" ? "角度(度)" : "値";
+        rows.push(["項目", unitLabel, "構成比(%)"].map(escapeCsvCell).join(","));
+        state.labels.forEach((label, idx) => {
+          const val = vals[idx] ?? 0;
+          const pct = total > 0 ? Math.round((val / total) * 1000) / 10 : 0;
+          rows.push([label, val, pct].map(escapeCsvCell).join(","));
         });
       } else {
         rows.push(["項目", "値"].map(escapeCsvCell).join(","));
