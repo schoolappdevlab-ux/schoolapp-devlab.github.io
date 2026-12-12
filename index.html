@@ -86,6 +86,7 @@
       font-weight: 700;
       line-height: 1;
       user-select: none;
+      flex-shrink: 0;
     }
 
     .dev-badge.sm {
@@ -197,15 +198,33 @@
       color: var(--text);
     }
 
-    /* カード内の検証環境行 */
+    /* カード内の検証環境（OSごとに1行ずつ縦積み） */
     .verified-devices {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
       font-size: 0.8rem;
       color: var(--muted);
+    }
+
+    .verified-devices .verified-label {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .env-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .env-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* OSバッジとブラウザバッジの間のわずかな区切り余白 */
+    .env-row .dev-badge {
+      margin-right: 4px;
     }
 
     /* カード内の検証日行 */
@@ -317,6 +336,7 @@
       font-weight: 700;
       line-height: 1;
       user-select: none;
+      flex-shrink: 0;
     }
 
     .br-badge.sm {
@@ -344,17 +364,6 @@
     .br-f {
       background-color: #ea580c;
       color: #ffffff;
-    }
-
-    /* カード内の検証ブラウザ行 */
-    .verified-browsers {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 14px;
-      font-size: 0.8rem;
-      color: var(--muted);
     }
 
     .header-top {
@@ -420,9 +429,25 @@
         <div>
           <div class="verified-devices">
             <span class="verified-label">検証環境：</span>
-            <span class="dev-badge dev-w" title="Windows">W</span>
-            <span class="dev-badge dev-m" title="Macintosh">M</span>
-            <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+            <div class="env-list">
+              <div class="env-row">
+                <span class="dev-badge sm dev-w" title="Windows">W</span>
+                <span class="br-badge sm br-e" title="Microsoft Edge">E</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+              </div>
+              <div class="env-row">
+                <span class="dev-badge sm dev-m" title="Macintosh">M</span>
+                <span class="br-badge sm br-e" title="Microsoft Edge">E</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+                <span class="br-badge sm br-f" title="Firefox">F</span>
+              </div>
+              <div class="env-row">
+                <span class="dev-badge sm dev-p" title="iPad / iPhone">P</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+              </div>
+            </div>
           </div>
           <div class="verified-date">
             <span class="verified-label">検証日：</span>
@@ -446,9 +471,25 @@
         <div>
           <div class="verified-devices">
             <span class="verified-label">検証環境：</span>
-            <span class="dev-badge dev-w" title="Windows">W</span>
-            <span class="dev-badge dev-m" title="Macintosh">M</span>
-            <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+            <div class="env-list">
+              <div class="env-row">
+                <span class="dev-badge sm dev-w" title="Windows">W</span>
+                <span class="br-badge sm br-e" title="Microsoft Edge">E</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+              </div>
+              <div class="env-row">
+                <span class="dev-badge sm dev-m" title="Macintosh">M</span>
+                <span class="br-badge sm br-e" title="Microsoft Edge">E</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+                <span class="br-badge sm br-f" title="Firefox">F</span>
+              </div>
+              <div class="env-row">
+                <span class="dev-badge sm dev-p" title="iPad / iPhone">P</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+              </div>
+            </div>
           </div>
           <div class="verified-date">
             <span class="verified-label">検証日：</span>
@@ -472,9 +513,25 @@
         <div>
           <div class="verified-devices">
             <span class="verified-label">検証環境：</span>
-            <span class="dev-badge dev-w" title="Windows">W</span>
-            <span class="dev-badge dev-m" title="Macintosh">M</span>
-            <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+            <div class="env-list">
+              <div class="env-row">
+                <span class="dev-badge sm dev-w" title="Windows">W</span>
+                <span class="br-badge sm br-e" title="Microsoft Edge">E</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+              </div>
+              <div class="env-row">
+                <span class="dev-badge sm dev-m" title="Macintosh">M</span>
+                <span class="br-badge sm br-e" title="Microsoft Edge">E</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+                <span class="br-badge sm br-f" title="Firefox">F</span>
+              </div>
+              <div class="env-row">
+                <span class="dev-badge sm dev-p" title="iPad / iPhone">P</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+              </div>
+            </div>
           </div>
           <div class="verified-date">
             <span class="verified-label">検証日：</span>
@@ -504,9 +561,25 @@
         <div>
           <div class="verified-devices">
             <span class="verified-label">検証環境：</span>
-            <span class="dev-badge dev-w" title="Windows">W</span>
-            <span class="dev-badge dev-m" title="Macintosh">M</span>
-            <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+            <div class="env-list">
+              <div class="env-row">
+                <span class="dev-badge sm dev-w" title="Windows">W</span>
+                <span class="br-badge sm br-e" title="Microsoft Edge">E</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+              </div>
+              <div class="env-row">
+                <span class="dev-badge sm dev-m" title="Macintosh">M</span>
+                <span class="br-badge sm br-e" title="Microsoft Edge">E</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+                <span class="br-badge sm br-f" title="Firefox">F</span>
+              </div>
+              <div class="env-row">
+                <span class="dev-badge sm dev-p" title="iPad / iPhone">P</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+              </div>
+            </div>
           </div>
           <div class="verified-date">
             <span class="verified-label">検証日：</span>
@@ -530,9 +603,12 @@
         <div>
           <div class="verified-devices">
             <span class="verified-label">検証環境：</span>
-            <!-- <span>公開前に検証予定</span> -->
-            <span class="dev-badge dev-m" title="Macintosh">M</span>
-            <span class="br-badge br-s" title="Safari">S</span>
+            <div class="env-list">
+              <div class="env-row">
+                <span class="dev-badge sm dev-m" title="Macintosh">M</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+              </div>
+            </div>
           </div>
           <div class="verified-date">
             <span class="verified-label">検証日：</span>
@@ -562,9 +638,25 @@
         <div>
           <div class="verified-devices">
             <span class="verified-label">検証環境：</span>
-            <span class="dev-badge dev-w" title="Windows">W</span>
-            <span class="dev-badge dev-m" title="Macintosh">M</span>
-            <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+            <div class="env-list">
+              <div class="env-row">
+                <span class="dev-badge sm dev-w" title="Windows">W</span>
+                <span class="br-badge sm br-e" title="Microsoft Edge">E</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+              </div>
+              <div class="env-row">
+                <span class="dev-badge sm dev-m" title="Macintosh">M</span>
+                <span class="br-badge sm br-e" title="Microsoft Edge">E</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+                <span class="br-badge sm br-f" title="Firefox">F</span>
+              </div>
+              <div class="env-row">
+                <span class="dev-badge sm dev-p" title="iPad / iPhone">P</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+              </div>
+            </div>
           </div>
           <div class="verified-date">
             <span class="verified-label">検証日：</span>
@@ -588,9 +680,25 @@
         <div>
           <div class="verified-devices">
             <span class="verified-label">検証環境：</span>
-            <span class="dev-badge dev-w" title="Windows">W</span>
-            <span class="dev-badge dev-m" title="Macintosh">M</span>
-            <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+            <div class="env-list">
+              <div class="env-row">
+                <span class="dev-badge sm dev-w" title="Windows">W</span>
+                <span class="br-badge sm br-e" title="Microsoft Edge">E</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+              </div>
+              <div class="env-row">
+                <span class="dev-badge sm dev-m" title="Macintosh">M</span>
+                <span class="br-badge sm br-e" title="Microsoft Edge">E</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+                <span class="br-badge sm br-f" title="Firefox">F</span>
+              </div>
+              <div class="env-row">
+                <span class="dev-badge sm dev-p" title="iPad / iPhone">P</span>
+                <span class="br-badge sm br-c" title="Google Chrome">C</span>
+                <span class="br-badge sm br-s" title="Safari">S</span>
+              </div>
+            </div>
           </div>
           <div class="verified-date">
             <span class="verified-label">検証日：</span>
