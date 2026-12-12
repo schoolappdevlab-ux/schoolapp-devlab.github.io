@@ -197,12 +197,23 @@
       color: var(--text);
     }
 
-    /* カード内の検証端末行 */
+    /* カード内の検証環境行 */
     .verified-devices {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 6px;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* カード内の検証日行 */
+    .verified-date {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
       margin-bottom: 14px;
       font-size: 0.8rem;
       color: var(--muted);
@@ -280,6 +291,7 @@
       font-size: 0.82rem;
       color: var(--muted);
     }
+
     /* 動作確認済みブラウザの凡例 */
     .browser-legend {
       display: flex;
@@ -344,6 +356,7 @@
       font-size: 0.8rem;
       color: var(--muted);
     }
+
     .header-top {
       display: flex;
       align-items: baseline;
@@ -371,7 +384,7 @@
       <h1>SchoolApp DevLab（スクールアプリ開発ラボ）</h1>
       <span class="updated-date">更新日2026年12月12日</span>
     </div>
-      <p>授業や家庭学習で使えるWebアプリ・学習支援ツールをまとめています。外部広告やトラッキングは使用していません。</p>
+    <p>授業や家庭学習で使えるWebアプリ・学習支援ツールをまとめています。外部広告やトラッキングは使用していません。</p>
     <div class="device-legend" aria-label="動作確認済み端末の凡例">
       <span class="legend-title">動作確認端末マーク：</span>
       <span class="legend-item"><span class="dev-badge sm dev-w">W</span>Windows</span>
@@ -411,6 +424,10 @@
             <span class="dev-badge dev-m" title="Macintosh">M</span>
             <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
           </div>
+          <div class="verified-date">
+            <span class="verified-label">検証日：</span>
+            <span>2026年12月12日</span>
+          </div>
           <a class="btn" href="./apps/app0001/">アプリを開く</a>
         </div>
       </article>
@@ -433,6 +450,10 @@
             <span class="dev-badge dev-m" title="Macintosh">M</span>
             <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
           </div>
+          <div class="verified-date">
+            <span class="verified-label">検証日：</span>
+            <span>2026年12月12日</span>
+          </div>
           <a class="btn" href="./apps/app0002/">アプリを開く</a>
         </div>
       </article>
@@ -454,6 +475,10 @@
             <span class="dev-badge dev-w" title="Windows">W</span>
             <span class="dev-badge dev-m" title="Macintosh">M</span>
             <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
+          </div>
+          <div class="verified-date">
+            <span class="verified-label">検証日：</span>
+            <span>2026年12月12日</span>
           </div>
           <a class="btn" href="./apps/app0003/">アプリを開く</a>
         </div>
@@ -483,6 +508,10 @@
             <span class="dev-badge dev-m" title="Macintosh">M</span>
             <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
           </div>
+          <div class="verified-date">
+            <span class="verified-label">検証日：</span>
+            <span>2026年12月12日</span>
+          </div>
           <a class="btn" href="./apps/app0004/">アプリを開く</a>
         </div>
       </article>
@@ -504,6 +533,10 @@
             <!-- <span>公開前に検証予定</span> -->
             <span class="dev-badge dev-m" title="Macintosh">M</span>
             <span class="br-badge br-s" title="Safari">S</span>
+          </div>
+          <div class="verified-date">
+            <span class="verified-label">検証日：</span>
+            <span>2026年12月12日</span>
           </div>
           <a class="btn" href="./apps/app0005/">アプリを開く</a>
         </div>
@@ -533,6 +566,10 @@
             <span class="dev-badge dev-m" title="Macintosh">M</span>
             <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
           </div>
+          <div class="verified-date">
+            <span class="verified-label">検証日：</span>
+            <span>2026年12月12日</span>
+          </div>
           <a class="btn" href="./apps/app1001/">アプリを開く</a>
         </div>
       </article>
@@ -555,6 +592,10 @@
             <span class="dev-badge dev-m" title="Macintosh">M</span>
             <span class="dev-badge dev-p" title="iPad / iPhone">P</span>
           </div>
+          <div class="verified-date">
+            <span class="verified-label">検証日：</span>
+            <span>2026年12月12日</span>
+          </div>
           <a class="btn" href="./apps/app1002/">アプリを開く</a>
         </div>
       </article>
@@ -574,6 +615,10 @@
           <div class="verified-devices">
             <span class="verified-label">検証環境：</span>
             <span>公開前に検証予定</span>
+          </div>
+          <div class="verified-date">
+            <span class="verified-label">検証日：</span>
+            <span>—</span>
           </div>
           <a class="btn disabled" href="./apps/app0007/">準備中</a>
         </div>
