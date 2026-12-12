@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>100マス計算（四則演算・各種入力対応版）</title>
+    <style>
+        :root {
+            --primary-color: #ff6b6b;
+            --secondary-color: #318a8c;
+            --bg-sky: linear-gradient(to bottom, #87ceeb 0%, #e0ffff 100%);
+            --active-border: #2563eb;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, Arial, sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg-sky);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+        }
+
+        /* スタート画面 */
+        #overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+
+        .start-card {
+            background: white;
+            padding: 28px 32px;
+            border-radius: 32px;
+            width: 100%;
+            max-width: 560px;
+            max-height: 95vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        .start-card h2 {
+            margin: 0 0 16px 0;
+            color: var(--secondary-color);
+            font-size: 1.8rem;
+        }
+
+        /* ルール説明ボックス */
+        .rules-box {
+            background: #f0f9ff;
+            border: 2px solid #bae6fd;
+            border-radius: 16px;
+            padding: 14px 18px;
+            margin-bottom: 18px;
+            text-align: left;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #1e293b;
+        }
+
+        .rules-box h3 {
+            margin: 0 0 6px 0;
+            font-size: 1.05rem;
+            color: #0369a1;
+        }
+
+        .rules-box ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .rules-box li {
+            margin-bottom: 4px;
+        }
+
+        .input-group {
+            margin-bottom: 14px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 0.95rem;
+            color: #475569;
+        }
+        
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #dfe6e9;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            background: #fff;
+        }
+
+        .start-btn {
+            background: var(--primary-color);
+            color: white;
+            padding: 16px;
+            width: 100%;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #d64545;
+            margin-top: 8px;
+        }
+
+        .start-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 3px 0 #d64545;
+        }
+
+        /* ゲーム画面 */
+        #game-container {
+            background: rgba(255, 255, 255, 0.92);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            max-width: 100%;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 12px;
+            padding: 8px 16px;
+            background: #f1f5f9;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+
+        #timer {
+            font-size: 1.35rem;
+            color: #0f172a;
+        }
+
+        /* 結果サマリー表示 */
+        #result-panel {
+            display: none;
+            margin-bottom: 14px;
+            padding: 12px 16px;
+            background: #fffbeb;
+            border: 2px solid #fcd34d;
+            border-radius: 12px;
+        }
+
+        .result-stats {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 14px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .stat-correct { color: #16a34a; }
+        .stat-wrong { color: #dc2626; }
+        .stat-unanswered { color: #d97706; }
+        .stat-time { color: #1d4ed8; }
+
+        .workspace {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+            max-width: 100%;
+        }
+        
+        table {
+            border-collapse: collapse;
+            background: white;
+            border: 3px solid var(--secondary-color);
+        }
+
+        th, td {
+            width: 68px;
+            height: 50px;
+            border: 1px solid #cbd5e1;
+            text-align: center;
+            position: relative;
+            padding: 0;
+        }
+
+        th {
+            background: var(--secondary-color);
+            color: white;
+            font-weight: bold;
+            font-size: 1.15rem;
+        }
+
+        .op-cell {
+            background: var(--primary-color);
+            font-size: 1.5rem;
+        }
+
+        .ans-input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            outline: none;
+            background: transparent;
+            padding: 0;
+        }
+
+        .ans-input.active-input {
+            background-color: #fef08a !important;
+            box-shadow: inset 0 0 0 2.5px var(--active-border);
+        }
+
+        /* number入力のスピンボタン非表示 */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .correct { background: #d4edda !important; color: #155724; }
+        .wrong { background: #f8d7da !important; color: #721c24; }
+        .unanswered { background: #fef3c7 !important; color: #92400e; }
+
+        /* 画面テンキー */
+        #numpad-panel {
+            display: none;
+            grid-template-columns: repeat(3, 68px);
+            gap: 8px;
+            background: #e2e8f0;
+            padding: 12px;
+            border-radius: 14px;
+            user-select: none;
+        }
+
+        #numpad-panel button {
+            height: 54px;
+            font-size: 1.35rem;
+            font-weight: bold;
+            border: 1px solid #94a3b8;
+            border-radius: 10px;
+            background: #fff;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        #numpad-panel button:active {
+            background: #cbd5e1;
+        }
+
+        #numpad-panel button.btn-del {
+            background: #fee2e2;
+            color: #b91c1c;
+            font-size: 1.1rem;
+        }
+
+        #numpad-panel button.btn-next {
+            grid-column: span 3;
+            background: var(--secondary-color);
+            color: #fff;
+            height: 50px;
+            font-size: 1.15rem;
+        }
+
+        .no-print {
+            margin-top: 18px;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button.action-btn {
+            padding: 12px 24px;
+            border-radius: 25px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.05rem;
+        }
+
+        .print-header-title {
+            display: none;
+        }
+
+        /* =========================================
+           A4版 1枚収容用 印刷（PDF出力）レイアウト
+           ========================================= */
+        @page {
+            size: A4 landscape;
+            margin: 8mm;
+        }
+
+        @media print {
+            body {
+                background: #fff !important;
+                padding: 0;
+                margin: 0;
+                display: block;
+                min-height: auto;
+            }
+
+            #game-container {
+                background: #fff !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+
+            .no-print, #numpad-panel, .status-bar {
+                display: none !important;
+            }
+
+            .print-header-title {
+                display: flex !important;
+                justify-content: space-between;
+                align-items: flex-end;
+                margin-bottom: 4mm;
+                border-bottom: 1.5px solid #000;
+                padding-bottom: 2mm;
+            }
+
+            .print-header-title h1 {
+                margin: 0;
+                font-size: 16pt;
+            }
+
+            .print-name-box {
+                font-size: 11pt;
+            }
+
+            #result-panel {
+                display: block !important;
+                background: #fff !important;
+                border: 1.5px solid #000 !important;
+                padding: 2.5mm 4mm !important;
+                margin-bottom: 4mm !important;
+            }
+
+            .result-stats {
+                font-size: 12.5pt !important;
+            }
+
+            .table-scroll {
+                overflow: visible !important;
+            }
+
+            table {
+                width: 100% !important;
+                table-layout: fixed;
+                border: 1.5px solid #000 !important;
+            }
+
+            th, td {
+                width: auto !important;
+                height: 13.2mm !important;
+                border: 1px solid #333 !important;
+                font-size: 10.5pt !important;
+            }
+
+            th {
+                background: #e2e8f0 !important;
+                color: #000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .op-cell {
+                background: #cbd5e1 !important;
+                color: #000 !important;
+            }
+
+            .ans-input {
+                font-size: 10.5pt !important;
+                color: #000 !important;
+            }
+
+            .correct {
+                background: #dcfce7 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .wrong {
+                background: #fee2e2 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .unanswered {
+                background: #fef3c7 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="overlay">
+        <div class="start-card">
+            <h2>100マス計算チャレンジ</h2>
+
+            <div class="rules-box">
+                <h3>ゲームのルール</h3>
+                <ul>
+                    <li>左のたての数字と、上のよこの数字を組み合わせて計算し、100マスをうめます。</li>
+                    <li><strong>ひき算のルール：</strong>たてとよこの数字をくらべて<strong>「大きい数 － 小さい数」</strong>を計算します（答えはマイナスになりません）。</li>
+                    <li><strong>わり算のルール：</strong>たてとよこの数字をくらべて<strong>「大きい数 ÷ 小さい数」の商（整数部分のみ）</strong>を入力します（余りの入力は不要・小数にはなりません）。</li>
+                    <li>「採点する」を押すと結果が表示され、<strong>A4サイズ1枚のPDF</strong>として保存・提出できます。</li>
+                </ul>
+            </div>
+            
+            <div class="input-group">
+                <label>1. 難易度</label>
+                <select id="diff">
+                    <option value="easy">初級 (0〜9 ※わり算は1〜9)</option>
+                    <option value="hard">上級 (0〜100 ※わり算は1〜100)</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>2. 計算方法</label>
+                <select id="method">
+                    <option value="add">たし算 (+)</option>
+                    <option value="sub">ひき算 (-) ※大きい数から引く</option>
+                    <option value="mul">かけ算 (×)</option>
+                    <option value="div">わり算 (÷) ※大きい数÷小さい数の商のみ</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>3. 答えの入力方法</label>
+                <select id="input-mode">
+                    <option value="keyboard">キーボード入力（PC向け）</option>
+                    <option value="numpad">テンキーパッド表示（画面タッチ向け）</option>
+                    <option value="scribble">iPad スクリブル入力（Apple Pencil手書き）</option>
+                </select>
+            </div>
+
+            <button class="start-btn" onclick="startGame()">スタート！</button>
+        </div>
+    </div>
+
+    <div id="game-container" style="display:none;">
+        <!-- 印刷（PDF）専用ヘッダー -->
+        <div class="print-header-title">
+            <h1 id="print-title">100マス計算 結果シート</h1>
+            <div class="print-name-box">提出用記入欄：<u>  </u>年<u>  </u>組<u>  </u>番 氏名：<u>          </u></div>
+        </div>
+
+        <div class="status-bar">
+            <span id="mode-info">モード：初級 / たし算</span>
+            <span id="timer">経過時間：00分00秒</span>
+        </div>
+
+        <!-- 採点結果表示パネル（画面＆PDF共通） -->
+        <div id="result-panel">
+            <div class="result-stats">
+                <span class="stat-correct" id="res-correct">正答数：0 問</span>
+                <span class="stat-wrong" id="res-wrong">誤答数：0 問</span>
+                <span class="stat-unanswered" id="res-unanswered">未入力数：0 問</span>
+                <span class="stat-time" id="res-time">タイムアップした時間：00分00秒</span>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <div class="table-scroll">
+                <table id="grid"></table>
+            </div>
+
+            <!-- 画面テンキーパッド -->
+            <div id="numpad-panel">
+                <button type="button" onclick="numpadPress('7')">7</button>
+                <button type="button" onclick="numpadPress('8')">8</button>
+                <button type="button" onclick="numpadPress('9')">9</button>
+                <button type="button" onclick="numpadPress('4')">4</button>
+                <button type="button" onclick="numpadPress('5')">5</button>
+                <button type="button" onclick="numpadPress('6')">6</button>
+                <button type="button" onclick="numpadPress('1')">1</button>
+                <button type="button" onclick="numpadPress('2')">2</button>
+                <button type="button" onclick="numpadPress('3')">3</button>
+                <button type="button" class="btn-del" onclick="numpadBackspace()">1字消す</button>
+                <button type="button" onclick="numpadPress('0')">0</button>
+                <button type="button" onclick="moveInputFocus(-1)">←前へ</button>
+                <button type="button" class="btn-next" onclick="moveInputFocus(1)">次のマスへ</button>
+            </div>
+        </div>
+
+        <div class="no-print">
+            <button class="action-btn" style="background:#95a5a6; color:white;" onclick="location.reload()">最初に戻る</button>
+            <button class="action-btn" id="finish-btn" style="background:#2ecc71; color:white;" onclick="endGame()">採点する</button>
+            <button class="action-btn" id="pdf-btn" style="background:#3498db; color:white; display:none;" onclick="window.print()">PDF表示・印刷して提出</button>
+        </div>
+    </div>
+
+    <script>
+        let startTime, timerInterval;
+        let elapsedSeconds = 0;
+        let gameSettings = {};
+        let allInputs = [];
+        let activeInputIndex = 0;
+        let isFinished = false;
+
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // 指定範囲から10個の数値配列を安全に生成（要素数が10未満の場合は重複を1つ許容）
+        function generateAxisNumbers(minVal, maxVal) {
+            const pool = [];
+            for (let i = minVal; i <= maxVal; i++) {
+                pool.push(i);
+            }
+            shuffle(pool);
+            if (pool.length >= 10) {
+                return pool.slice(0, 10);
+            }
+            // 初級の割り算（1〜9の9種類）の場合はランダムな1つを追加して10個にする
+            const extra = pool[Math.floor(Math.random() * pool.length)];
+            return shuffle([...pool, extra]);
+        }
+
+        function formatJapaneseTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}分${s}秒`;
+        }
+
+        function startGame() {
+            gameSettings = {
+                method: document.getElementById('method').value,
+                diff: document.getElementById('diff').value,
+                inputMode: document.getElementById('input-mode').value
+            };
+
+            const diffLabel = gameSettings.diff === 'easy' ? '初級' : '上級';
+            const methodLabel = { add: 'たし算 (+)', sub: 'ひき算 (-)', mul: 'かけ算 (×)', div: 'わり算 (÷)' }[gameSettings.method];
+
+            document.getElementById('mode-info').innerText = `難易度：${diffLabel} ／ 計算：${methodLabel}`;
+            document.getElementById('print-title').innerText = `100マス計算 結果シート（${diffLabel}・${methodLabel}）`;
+
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+
+            const numpadPanel = document.getElementById('numpad-panel');
+            if (gameSettings.inputMode === 'numpad') {
+                numpadPanel.style.display = 'grid';
+            } else {
+                numpadPanel.style.display = 'none';
+            }
+
+            initGrid();
+            startTimer();
+        }
+
+        function initGrid() {
+            const grid = document.getElementById('grid');
+            const isHard = gameSettings.diff === 'hard';
+
+            // 割り算は0除算を防ぐため最小値を1に、それ以外は0にする
+            const minVal = gameSettings.method === 'div' ? 1 : 0;
+            const maxVal = isHard ? 100 : 9;
+
+            const cols = generateAxisNumbers(minVal, maxVal);
+            const rows = generateAxisNumbers(minVal, maxVal);
+
+            const opSym = {add:'+', sub:'-', mul:'×', div:'÷'}[gameSettings.method];
+            let html = `<tr><th class="op-cell">${opSym}</th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>`;
+
+            const isScribble = gameSettings.inputMode === 'scribble';
+            const isNumpad = gameSettings.inputMode === 'numpad';
+            const inputTypeAttr = isScribble ? 'type="text" inputmode="numeric"' : 'type="number"';
+            const readonlyAttr = isNumpad ? 'readonly' : '';
+
+            rows.forEach(r => {
+                html += `<tr><th>${r}</th>`;
+                cols.forEach(c => {
+                    let ans = 0;
+                    if (gameSettings.method === 'add') {
+                        ans = r + c;
+                    } else if (gameSettings.method === 'sub') {
+                        // 大きい数から小さい数を引く（マイナス防止）
+                        ans = Math.max(r, c) - Math.min(r, c);
+                    } else if (gameSettings.method === 'mul') {
+                        ans = r * c;
+                    } else if (gameSettings.method === 'div') {
+                        // 大きい数を小さい数で割った商（整数部分のみ・余り入力なし）
+                        ans = Math.floor(Math.max(r, c) / Math.min(r, c));
+                    }
+
+                    html += `<td><input ${inputTypeAttr} ${readonlyAttr} class="ans-input" data-ans="${ans}" autocomplete="off"></td>`;
+                });
+                html += `</tr>`;
+            });
+            grid.innerHTML = html;
+
+            setupInputEvents();
+        }
+
+        function setupInputEvents() {
+            allInputs = Array.from(document.querySelectorAll('.ans-input'));
+            allInputs.forEach((inp, idx) => {
+                inp.addEventListener('focus', () => {
+                    setActiveInput(idx, false);
+                });
+                inp.addEventListener('click', () => {
+                    setActiveInput(idx, false);
+                });
+
+                if (gameSettings.inputMode === 'scribble') {
+                    inp.addEventListener('input', (e) => {
+                        const normalized = e.target.value
+                            .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+                            .replace(/[^0-9]/g, '');
+                        e.target.value = normalized;
+                    });
+                    inp.addEventListener('change', () => {
+                        if (!isFinished && inp.value !== '') {
+                            moveInputFocus(1);
+                        }
+                    });
+                }
+
+                inp.addEventListener('keydown', (e) => {
+                    if (isFinished) return;
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        moveInputFocus(1);
+                    }
+                });
+            });
+
+            if (allInputs.length > 0) {
+                setActiveInput(0, true);
+            }
+        }
+
+        function setActiveInput(idx, shouldFocus) {
+            if (idx < 0 || idx >= allInputs.length) return;
+            allInputs.forEach(el => el.classList.remove('active-input'));
+            activeInputIndex = idx;
+            const target = allInputs[idx];
+            target.classList.add('active-input');
+            if (shouldFocus && gameSettings.inputMode !== 'numpad') {
+                target.focus();
+            }
+        }
+
+        function moveInputFocus(delta) {
+            if (isFinished) return;
+            const nextIdx = activeInputIndex + delta;
+            if (nextIdx >= 0 && nextIdx < allInputs.length) {
+                setActiveInput(nextIdx, true);
+            }
+        }
+
+        function numpadPress(digit) {
+            if (isFinished) return;
+            const target = allInputs[activeInputIndex];
+            if (!target) return;
+            if (target.value.length >= 4) return;
+            target.value += digit;
+
+            const expectedLen = String(target.dataset.ans).length;
+            if (target.value.length >= expectedLen) {
+                moveInputFocus(1);
+            }
+        }
+
+        function numpadBackspace() {
+            if (isFinished) return;
+            const target = allInputs[activeInputIndex];
+            if (!target) return;
+            target.value = target.value.slice(0, -1);
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            elapsedSeconds = 0;
+            timerInterval = setInterval(() => {
+                elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+                document.getElementById('timer').innerText = `経過時間：${formatJapaneseTime(elapsedSeconds)}`;
+            }, 500);
+        }
+
+        function endGame() {
+            if (isFinished) return;
+            isFinished = true;
+            clearInterval(timerInterval);
+            elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+
+            allInputs.forEach(el => {
+                el.classList.remove('active-input');
+                el.disabled = true;
+                const val = el.value.trim();
+
+                if (val === "") {
+                    el.classList.add('unanswered');
+                    el.type = "text";
+                    el.value = `未(${el.dataset.ans})`;
+                } else if (parseInt(val, 10) === parseInt(el.dataset.ans, 10)) {
+                    el.classList.add('correct');
+                } else {
+                    el.classList.add('wrong');
+                    el.type = "text";
+                    el.value = `${val}(${el.dataset.ans})`;
+                }
+            });
+
+            const correctCount = document.querySelectorAll('#grid .correct').length;
+            const wrongCount = document.querySelectorAll('#grid .wrong').length;
+            const unansweredCount = document.querySelectorAll('#grid .unanswered').length;
+            const timeText = formatJapaneseTime(elapsedSeconds);
+
+            document.getElementById('res-correct').innerText = `正答数：${correctCount} 問`;
+            document.getElementById('res-wrong').innerText = `誤答数：${wrongCount} 問`;
+            document.getElementById('res-unanswered').innerText = `未入力数：${unansweredCount} 問`;
+            document.getElementById('res-time').innerText = `タイムアップした時間：${timeText}`;
+            document.getElementById('result-panel').style.display = 'block';
+
+            document.getElementById('finish-btn').style.display = 'none';
+            document.getElementById('numpad-panel').style.display = 'none';
+            document.getElementById('pdf-btn').style.display = 'inline-block';
+        }
+    </script>
+</body>
+</html>
