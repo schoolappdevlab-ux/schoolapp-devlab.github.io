@@ -280,6 +280,70 @@
       font-size: 0.82rem;
       color: var(--muted);
     }
+    /* 動作確認済みブラウザの凡例 */
+    .browser-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* ブラウザ正四角形バッジ共通スタイル */
+    .br-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .br-badge.sm {
+      width: 20px;
+      height: 20px;
+      font-size: 0.7rem;
+    }
+
+    /* 各ブラウザのカラー設定 */
+    .br-e {
+      background-color: #0284c7;
+      color: #ffffff;
+    }
+
+    .br-c {
+      background-color: #16a34a;
+      color: #ffffff;
+    }
+
+    .br-s {
+      background-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .br-f {
+      background-color: #ea580c;
+      color: #ffffff;
+    }
+
+    /* カード内の検証ブラウザ行 */
+    .verified-browsers {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
