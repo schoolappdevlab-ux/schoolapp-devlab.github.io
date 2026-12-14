@@ -231,6 +231,89 @@
       box-shadow: 0 2px 0 var(--primary-dark);
     }
 
+    /* 着せ替えツールバー（色テーマ＆背景） */
+    .customize-panel {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .customize-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .customize-label {
+      font-size: 15px;
+      font-weight: bold;
+      color: var(--text-sub);
+      min-width: 115px;
+    }
+
+    .theme-btn,
+    .bg-preset-btn,
+    .upload-label-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: bold;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .theme-btn:hover,
+    .bg-preset-btn:hover,
+    .upload-label-btn:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .theme-btn.active,
+    .bg-preset-btn.active {
+      border-color: var(--primary);
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .swatch-mini {
+      display: inline-flex;
+      gap: 2px;
+    }
+
+    .swatch-mini span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .opacity-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--text-sub);
+      margin-left: auto;
+    }
+
+    .opacity-control input[type="range"] {
+      width: 110px;
+      cursor: pointer;
+    }
+
     /* グラフエリア */
     .guide-banner {
       background: #fef3c7;
@@ -244,7 +327,6 @@
       text-align: center;
     }
 
-    /* 円グラフの合計ステータスバー */
     .pie-status-banner {
       background: #ecfdf5;
       border: 2px solid #6ee7b7;
@@ -266,11 +348,12 @@
     .canvas-wrapper {
       position: relative;
       width: 100%;
-      height: 420px;
+      height: 430px;
       background: #ffffff;
       border-radius: 12px;
       padding: 12px;
-      border: 1px solid #e2e8f0;
+      border: 2px solid #cbd5e1;
+      overflow: hidden;
     }
 
     /* データ一覧チップ */
@@ -316,6 +399,7 @@
       height: 14px;
       border-radius: 50%;
       display: inline-block;
+      border: 1px solid rgba(0, 0, 0, 0.15);
     }
 
     /* 保存ボタン */
@@ -375,7 +459,9 @@
     .modal-box {
       background: #fff;
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
+      max-height: 92vh;
+      overflow-y: auto;
       border-radius: 20px;
       padding: 24px;
       box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
@@ -389,10 +475,11 @@
     }
 
     .modal-color-badge {
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
       flex-shrink: 0;
+      border: 2px solid #cbd5e1;
     }
 
     .modal-header h3 {
@@ -460,6 +547,57 @@
       cursor: pointer;
     }
 
+    /* モーダル内の色選択パレット */
+    .color-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+
+    .color-swatch-btn {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+      transition: transform 0.1s;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+    }
+
+    .color-swatch-btn:hover {
+      transform: scale(1.12);
+    }
+
+    .color-swatch-btn.selected {
+      border-color: #0f172a;
+      transform: scale(1.15);
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0f172a;
+    }
+
+    .custom-color-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px dashed #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+      cursor: pointer;
+    }
+
+    .custom-color-wrapper input[type="color"] {
+      position: absolute;
+      inset: -8px;
+      width: 200%;
+      height: 200%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
     .modal-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -495,6 +633,10 @@
       .canvas-wrapper {
         height: 340px;
       }
+      .opacity-control {
+        margin-left: 0;
+        width: 100%;
+      }
     }
   </style>
 </head>
@@ -502,7 +644,7 @@
   <div class="container">
     <header>
       <h1>かんたんグラフメーカー</h1>
-      <p>グラフの ぼう・てん・ピース を クリックして すうじを いれよう！</p>
+      <p>グラフの ぼう・てん・ピース を クリックして すうじや いろを かえよう！</p>
     </header>
 
     <!-- ステップ1：グラフの設定 -->
@@ -570,12 +712,73 @@
       <button type="button" class="create-btn" id="createGraphBtn">グラフを つくる！</button>
     </section>
 
-    <!-- ステップ2：グラフ表示＆クリック入力 -->
+    <!-- ステップ2：グラフ表示＆クリック入力＆きせかえ -->
     <section class="card">
       <span class="step-badge">ステップ 2</span>
-      <h2>グラフを クリックして データを いれる</h2>
+      <h2>グラフを クリックして データを いれる・きせかえる</h2>
+
+      <!-- 着せ替えパネル（テーマカラー＋背景画像） -->
+      <div class="customize-panel">
+        <div class="customize-row">
+          <span class="customize-label">いろの テーマ：</span>
+          <button type="button" class="theme-btn active" data-theme="colorful">
+            <span class="swatch-mini">
+              <span style="background:#ef4444"></span>
+              <span style="background:#3b82f6"></span>
+              <span style="background:#10b981"></span>
+              <span style="background:#f59e0b"></span>
+            </span>
+            カラフル
+          </button>
+          <button type="button" class="theme-btn" data-theme="pastel">
+            <span class="swatch-mini">
+              <span style="background:#fda4af"></span>
+              <span style="background:#93c5fd"></span>
+              <span style="background:#86efac"></span>
+              <span style="background:#fde047"></span>
+            </span>
+            パステル
+          </button>
+          <button type="button" class="theme-btn" data-theme="ocean">
+            <span class="swatch-mini">
+              <span style="background:#0284c7"></span>
+              <span style="background:#06b6d4"></span>
+              <span style="background:#14b8a6"></span>
+              <span style="background:#6366f1"></span>
+            </span>
+            うみとそら
+          </button>
+          <button type="button" class="theme-btn" data-theme="warm">
+            <span class="swatch-mini">
+              <span style="background:#dc2626"></span>
+              <span style="background:#f97316"></span>
+              <span style="background:#eab308"></span>
+              <span style="background:#ec4899"></span>
+            </span>
+            あったか
+          </button>
+        </div>
+
+        <div class="customize-row">
+          <span class="customize-label">はいけいの え：</span>
+          <button type="button" class="bg-preset-btn active" data-bg="none">しろ（なし）</button>
+          <button type="button" class="bg-preset-btn" data-bg="sky">そらとくも</button>
+          <button type="button" class="bg-preset-btn" data-bg="sea">うみのなか</button>
+          <button type="button" class="bg-preset-btn" data-bg="space">うちゅう</button>
+          <button type="button" class="bg-preset-btn" data-bg="forest">もりのなか</button>
+          <label class="upload-label-btn">
+            <span>しゃしん・えを えらぶ</span>
+            <input type="file" id="bgImageUpload" accept="image/*" class="hidden" />
+          </label>
+          <div class="opacity-control hidden" id="bgOpacityControl">
+            <label for="bgOpacitySlider">えの こさ：</label>
+            <input type="range" id="bgOpacitySlider" min="0.1" max="0.9" step="0.05" value="0.35" />
+          </div>
+        </div>
+      </div>
+
       <div class="guide-banner" id="guideText">
-        ぼう を クリックすると、なまえ と すうじ を かえられるよ！
+        ぼう を クリックすると、なまえ・すうじ・いろ を かえられるよ！
       </div>
 
       <div class="pie-status-banner hidden" id="pieStatusBanner"></div>
@@ -603,7 +806,7 @@
     </section>
   </div>
 
-  <!-- データ入力用モーダル -->
+  <!-- データ入力＆色変更モーダル -->
   <div class="modal-backdrop hidden" id="editModal">
     <div class="modal-box">
       <div class="modal-header">
@@ -633,6 +836,12 @@
         <input type="range" id="modalValueSlider" />
       </div>
 
+      <!-- 個別の色選択パレット -->
+      <div class="modal-field">
+        <label>いろを えらぶ</label>
+        <div class="color-picker-grid" id="modalColorGrid"></div>
+      </div>
+
       <div class="modal-actions">
         <button type="button" class="modal-cancel" id="modalCancelBtn">やめる</button>
         <button type="button" class="modal-save" id="modalSaveBtn">けってい！</button>
@@ -641,18 +850,142 @@
   </div>
 
   <script>
-    const PALETTE = [
-      "#ef4444", "#3b82f6", "#10b981", "#f59e0b",
-      "#8b5cf6", "#ec4899", "#06b6d4", "#84cc16",
-      "#f97316", "#6366f1", "#14b8a6", "#eab308"
+    // カラーテーマ定義
+    const COLOR_THEMES = {
+      colorful: [
+        "#ef4444", "#3b82f6", "#10b981", "#f59e0b",
+        "#8b5cf6", "#ec4899", "#06b6d4", "#84cc16",
+        "#f97316", "#6366f1", "#14b8a6", "#eab308"
+      ],
+      pastel: [
+        "#fda4af", "#93c5fd", "#86efac", "#fde047",
+        "#d8b4fe", "#f9a8d4", "#67e8f9", "#bef264",
+        "#fdba74", "#a5b4fc", "#5eead4", "#fef08a"
+      ],
+      ocean: [
+        "#0284c7", "#06b6d4", "#14b8a6", "#3b82f6",
+        "#6366f1", "#0ea5e9", "#2dd4bf", "#38bdf8",
+        "#2563eb", "#0891b2", "#818cf8", "#0d9488"
+      ],
+      warm: [
+        "#dc2626", "#f97316", "#eab308", "#ec4899",
+        "#e11d48", "#fb923c", "#facc15", "#f43f5e",
+        "#d97706", "#db2777", "#ea580c", "#ca8a04"
+      ]
+    };
+
+    // モーダル内に並べる15色の基本スウォッチ（＋16個目は自由カラーピッカー）
+    const MODAL_SWATCHES = [
+      "#ef4444", "#f97316", "#f59e0b", "#eab308", "#84cc16",
+      "#10b981", "#06b6d4", "#3b82f6", "#6366f1", "#8b5cf6",
+      "#ec4899", "#fda4af", "#93c5fd", "#86efac", "#78716c"
     ];
 
-    const whiteBackgroundPlugin = {
-      id: "whiteBackground",
+    // プリセット背景イラストの生成（外部画像不要のSVGデータURL）
+    function createPresetBgImage(presetName) {
+      let svg = "";
+      if (presetName === "sky") {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#e0f2fe"/>
+          </linearGradient></defs>
+          <rect width="800" height="500" fill="url(#g)"/>
+          <circle cx="690" cy="85" r="45" fill="#fde047"/>
+          <g fill="#ffffff" opacity="0.9">
+            <circle cx="150" cy="120" r="35"/><circle cx="185" cy="110" r="45"/><circle cx="225" cy="120" r="35"/>
+            <circle cx="430" cy="170" r="30"/><circle cx="465" cy="160" r="40"/><circle cx="500" cy="170" r="30"/>
+            <circle cx="120" cy="320" r="28"/><circle cx="150" cy="312" r="36"/><circle cx="180" cy="320" r="28"/>
+          </g>
+        </svg>`;
+      } else if (presetName === "sea") {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#67e8f9"/><stop offset="100%" stop-color="#0369a1"/>
+          </linearGradient></defs>
+          <rect width="800" height="500" fill="url(#g)"/>
+          <g fill="#ffffff" opacity="0.35">
+            <circle cx="130" cy="380" r="10"/><circle cx="145" cy="330" r="14"/><circle cx="125" cy="270" r="8"/>
+            <circle cx="650" cy="400" r="12"/><circle cx="665" cy="340" r="9"/><circle cx="640" cy="280" r="15"/>
+          </g>
+          <path d="M0,450 Q200,420 400,450 T800,450 L800,500 L0,500 Z" fill="#fde68a"/>
+          <g fill="#fb923c" opacity="0.85">
+            <ellipse cx="230" cy="160" rx="28" ry="16"/><polygon points="195,160 175,145 175,175"/>
+          </g>
+          <g fill="#f472b6" opacity="0.85">
+            <ellipse cx="560" cy="240" rx="24" ry="14"/><polygon points="590,240 608,228 608,252"/>
+          </g>
+        </svg>`;
+      } else if (presetName === "space") {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+          <rect width="800" height="500" fill="#0f172a"/>
+          <g fill="#fef08a">
+            <circle cx="90" cy="70" r="3"/><circle cx="210" cy="130" r="2.5"/><circle cx="340" cy="60" r="3.5"/>
+            <circle cx="510" cy="110" r="2.5"/><circle cx="710" cy="80" r="3"/><circle cx="140" cy="360" r="3"/>
+            <circle cx="420" cy="390" r="2.5"/><circle cx="680" cy="340" r="3.5"/><circle cx="750" cy="220" r="2"/>
+          </g>
+          <circle cx="630" cy="140" r="42" fill="#f59e0b"/>
+          <ellipse cx="630" cy="140" rx="75" ry="16" fill="none" stroke="#fde68a" stroke-width="6" transform="rotate(-18 630 140)"/>
+          <circle cx="170" cy="210" r="28" fill="#38bdf8"/>
+        </svg>`;
+      } else if (presetName === "forest") {
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+          <rect width="800" height="500" fill="#dcfce7"/>
+          <path d="M0,390 Q400,330 800,390 L800,500 L0,500 Z" fill="#86efac"/>
+          <g>
+            <rect x="105" y="290" width="20" height="80" fill="#92400e"/>
+            <polygon points="115,170 60,295 170,295" fill="#22c55e"/>
+            <polygon points="115,120 70,225 160,225" fill="#16a34a"/>
+          </g>
+          <g>
+            <rect x="665" y="300" width="22" height="80" fill="#92400e"/>
+            <circle cx="676" cy="250" r="55" fill="#4ade80"/>
+            <circle cx="645" cy="270" r="38" fill="#22c55e"/>
+            <circle cx="705" cy="270" r="38" fill="#22c55e"/>
+          </g>
+        </svg>`;
+      } else {
+        return null;
+      }
+
+      const img = new Image();
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      return img;
+    }
+
+    // Canvas背景（白背景 または 背景画像＋読みやすさ用の白ベール）を描画するプラグイン
+    const customBackgroundPlugin = {
+      id: "customBackground",
       beforeDraw: (chart) => {
         const { ctx, width, height } = chart;
         ctx.save();
         ctx.globalCompositeOperation = "destination-over";
+
+        if (state.bgImage && state.bgImage.complete && state.bgImage.naturalWidth > 0) {
+          // 1. グラフ文字が読みやすいよう半透明の白ベールを上に重ねる（先にdestination-overで描く）
+          const whiteVeilAlpha = 1 - state.bgOpacity;
+          ctx.fillStyle = `rgba(255, 255, 255, ${whiteVeilAlpha})`;
+          ctx.fillRect(0, 0, width, height);
+
+          // 2. その背後に画像をアスペクト比維持（cover）で描画
+          const imgRatio = state.bgImage.naturalWidth / state.bgImage.naturalHeight;
+          const canvasRatio = width / height;
+          let drawW, drawH, offsetX, offsetY;
+
+          if (imgRatio > canvasRatio) {
+            drawH = height;
+            drawW = height * imgRatio;
+            offsetX = (width - drawW) / 2;
+            offsetY = 0;
+          } else {
+            drawW = width;
+            drawH = width / imgRatio;
+            offsetX = 0;
+            offsetY = (height - drawH) / 2;
+          }
+          ctx.drawImage(state.bgImage, offsetX, offsetY, drawW, drawH);
+        }
+
+        // 最背面を純白で塗りつぶし（JPEGやPNG透過対策）
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, width, height);
         ctx.restore();
@@ -664,15 +997,21 @@
       title: "わたしの グラフ",
       min: 0,
       max: 10,
-      pieMode: "percent", // 'percent' | 'degree' | 'total'
+      pieMode: "percent",
       pieTargetTotal: 100,
+      currentTheme: "colorful",
+      bgPreset: "none",
+      bgImage: null,
+      bgOpacity: 0.35,
       labels: [],
       datasets: [],
-      editingTarget: null
+      editingTarget: null,
+      editingSelectedColor: "#ef4444"
     };
 
     let chartInstance = null;
 
+    // DOM要素
     const typeButtons = document.querySelectorAll(".type-btn");
     const chartTitleInput = document.getElementById("chartTitleInput");
     const lineCountField = document.getElementById("lineCountField");
@@ -690,11 +1029,18 @@
     const pieCustomTotalInput = document.getElementById("pieCustomTotalInput");
     const pieStatusBanner = document.getElementById("pieStatusBanner");
 
+    const themeButtons = document.querySelectorAll(".theme-btn");
+    const bgPresetButtons = document.querySelectorAll(".bg-preset-btn");
+    const bgImageUpload = document.getElementById("bgImageUpload");
+    const bgOpacityControl = document.getElementById("bgOpacityControl");
+    const bgOpacitySlider = document.getElementById("bgOpacitySlider");
+
     const createGraphBtn = document.getElementById("createGraphBtn");
     const guideText = document.getElementById("guideText");
     const quickChipsContainer = document.getElementById("quickChipsContainer");
     const canvas = document.getElementById("mainChartCanvas");
 
+    // モーダル要素
     const editModal = document.getElementById("editModal");
     const modalColorBadge = document.getElementById("modalColorBadge");
     const modalTitle = document.getElementById("modalTitle");
@@ -707,6 +1053,7 @@
     const modalUnitBadge = document.getElementById("modalUnitBadge");
     const modalPieHint = document.getElementById("modalPieHint");
     const modalValueSlider = document.getElementById("modalValueSlider");
+    const modalColorGrid = document.getElementById("modalColorGrid");
     const decreaseValBtn = document.getElementById("decreaseValBtn");
     const increaseValBtn = document.getElementById("increaseValBtn");
     const modalCancelBtn = document.getElementById("modalCancelBtn");
@@ -738,7 +1085,7 @@
         pieModeBox.classList.add("hidden");
         pieStatusBanner.classList.add("hidden");
         itemCountLabel.textContent = "ぼうの かず（1〜12）";
-        guideText.textContent = "ぼう を クリックすると、なまえ と すうじ を かえられるよ！";
+        guideText.textContent = "ぼう を クリックすると、なまえ・すうじ・いろ を かえられるよ！";
       } else if (state.type === "line") {
         lineCountField.classList.remove("hidden");
         minValField.classList.remove("hidden");
@@ -746,7 +1093,7 @@
         pieModeBox.classList.add("hidden");
         pieStatusBanner.classList.add("hidden");
         itemCountLabel.textContent = "1本のせんの データ数（2〜12）";
-        guideText.textContent = "せんの 上の まるい「てん」を クリックして すうじを いれよう！";
+        guideText.textContent = "せんの 上の まるい「てん」を クリックして すうじや いろを かえよう！";
       } else if (state.type === "pie") {
         lineCountField.classList.add("hidden");
         minValField.classList.add("hidden");
@@ -754,7 +1101,7 @@
         pieModeBox.classList.remove("hidden");
         pieStatusBanner.classList.remove("hidden");
         itemCountLabel.textContent = "ピースの かず（2〜12）";
-        guideText.textContent = "えん の ピースを クリックすると、なまえ と すうじ を かえられるよ！";
+        guideText.textContent = "えん の ピースを クリックすると、なまえ・すうじ・いろ を かえられるよ！";
 
         const mode = getSelectedPieMode();
         if (mode === "total") {
@@ -782,7 +1129,90 @@
       });
     });
 
-    // 円グラフの合計ステータス表示を更新
+    // テーマカラー着せ替え処理
+    function applyColorTheme(themeName) {
+      state.currentTheme = themeName;
+      const palette = COLOR_THEMES[themeName] || COLOR_THEMES.colorful;
+
+      themeButtons.forEach((b) => {
+        b.classList.toggle("active", b.dataset.theme === themeName);
+      });
+
+      if (state.type === "line") {
+        state.datasets.forEach((ds, idx) => {
+          const color = palette[idx % palette.length];
+          ds.borderColor = color;
+          ds.backgroundColor = color;
+        });
+      } else if (state.datasets[0]) {
+        const len = state.datasets[0].data.length;
+        state.datasets[0].backgroundColor = Array.from(
+          { length: len },
+          (_, i) => palette[i % palette.length]
+        );
+      }
+
+      if (chartInstance) {
+        chartInstance.update();
+        renderQuickChips();
+      }
+    }
+
+    themeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyColorTheme(btn.dataset.theme);
+      });
+    });
+
+    // 背景プリセット切り替え
+    bgPresetButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        bgPresetButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const preset = btn.dataset.bg;
+        state.bgPreset = preset;
+
+        if (preset === "none") {
+          state.bgImage = null;
+          bgOpacityControl.classList.add("hidden");
+          if (chartInstance) chartInstance.update();
+        } else {
+          const img = createPresetBgImage(preset);
+          img.onload = () => {
+            state.bgImage = img;
+            bgOpacityControl.classList.remove("hidden");
+            if (chartInstance) chartInstance.update();
+          };
+        }
+      });
+    });
+
+    // ユーザー画像のアップロード処理
+    bgImageUpload.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          bgPresetButtons.forEach((b) => b.classList.remove("active"));
+          state.bgPreset = "custom";
+          state.bgImage = img;
+          bgOpacityControl.classList.remove("hidden");
+          if (chartInstance) chartInstance.update();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // 背景の濃さスライダー
+    bgOpacitySlider.addEventListener("input", () => {
+      state.bgOpacity = parseFloat(bgOpacitySlider.value);
+      if (chartInstance) chartInstance.update();
+    });
+
     function updatePieStatusBanner() {
       if (state.type !== "pie") {
         pieStatusBanner.classList.add("hidden");
@@ -810,6 +1240,7 @@
 
     function initializeGraphData() {
       state.title = chartTitleInput.value.trim() || "わたしの グラフ";
+      const palette = COLOR_THEMES[state.currentTheme] || COLOR_THEMES.colorful;
 
       let itemCount = parseInt(itemCountInput.value, 10) || 5;
       itemCount = Math.max(state.type === "bar" ? 1 : 2, Math.min(12, itemCount));
@@ -831,7 +1262,7 @@
         state.datasets = [{
           label: "すうじ",
           data: Array(itemCount).fill(maxVal),
-          backgroundColor: Array.from({ length: itemCount }, (_, i) => PALETTE[i % PALETTE.length]),
+          backgroundColor: Array.from({ length: itemCount }, (_, i) => palette[i % palette.length]),
           borderRadius: 8
         }];
       } else if (state.type === "line") {
@@ -843,7 +1274,7 @@
         const span = maxVal - minVal;
 
         state.datasets = Array.from({ length: lineCount }, (_, lineIdx) => {
-          const color = PALETTE[lineIdx % PALETTE.length];
+          const color = palette[lineIdx % palette.length];
           const offsetRatio = lineCount === 1 ? 1 : 1 - (lineIdx * 0.12);
           const initialVal = Math.round((minVal + span * Math.max(0.2, offsetRatio)) * 10) / 10;
 
@@ -865,7 +1296,6 @@
           pieCustomTotalInput.value = state.pieTargetTotal;
         }
 
-        // 目標合計を件数で等分した初期値をセット（端数は最後のピースで調整）
         const baseVal = Math.floor((state.pieTargetTotal / itemCount) * 10) / 10;
         const initialValues = Array(itemCount).fill(baseVal);
         const currentSum = Math.round(baseVal * (itemCount - 1) * 10) / 10;
@@ -875,7 +1305,7 @@
         state.datasets = [{
           label: "すうじ",
           data: initialValues,
-          backgroundColor: Array.from({ length: itemCount }, (_, i) => PALETTE[i % PALETTE.length]),
+          backgroundColor: Array.from({ length: itemCount }, (_, i) => palette[i % palette.length]),
           borderColor: "#ffffff",
           borderWidth: 3
         }];
@@ -901,7 +1331,7 @@
           labels: state.labels,
           datasets: state.datasets
         },
-        plugins: [whiteBackgroundPlugin],
+        plugins: [customBackgroundPlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -913,7 +1343,7 @@
               display: true,
               text: state.title,
               font: { size: 22, weight: "bold" },
-              color: "#1e293b",
+              color: "#0f172a",
               padding: { top: 8, bottom: 16 }
             },
             legend: {
@@ -921,6 +1351,7 @@
               position: "bottom",
               labels: {
                 font: { size: 15, weight: "bold" },
+                color: "#0f172a",
                 padding: 16
               }
             },
@@ -947,7 +1378,10 @@
             x: {
               ticks: {
                 font: { size: 15, weight: "bold" },
-                color: "#334155"
+                color: "#1e293b"
+              },
+              grid: {
+                color: "rgba(100, 116, 139, 0.25)"
               }
             },
             y: {
@@ -955,7 +1389,10 @@
               max: state.max,
               ticks: {
                 font: { size: 14, weight: "bold" },
-                color: "#334155"
+                color: "#1e293b"
+              },
+              grid: {
+                color: "rgba(100, 116, 139, 0.25)"
               }
             }
           },
@@ -1006,6 +1443,54 @@
       });
     }
 
+    // モーダル内の色選択ボタンを描画
+    function renderModalColorPicker(selectedColor) {
+      modalColorGrid.innerHTML = "";
+      state.editingSelectedColor = selectedColor;
+      modalColorBadge.style.backgroundColor = selectedColor;
+
+      MODAL_SWATCHES.forEach((hex) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "color-swatch-btn";
+        btn.style.backgroundColor = hex;
+        if (hex.toLowerCase() === selectedColor.toLowerCase()) {
+          btn.classList.add("selected");
+        }
+        btn.addEventListener("click", () => {
+          selectModalColor(hex);
+        });
+        modalColorGrid.appendChild(btn);
+      });
+
+      // 自由な色を選べるカラーピッカー
+      const customWrap = document.createElement("label");
+      customWrap.className = "custom-color-wrapper";
+      customWrap.title = "じゆうな いろを えらぶ";
+      const colorInput = document.createElement("input");
+      colorInput.type = "color";
+      colorInput.value = selectedColor;
+      colorInput.addEventListener("input", (e) => {
+        selectModalColor(e.target.value);
+      });
+      customWrap.appendChild(colorInput);
+      modalColorGrid.appendChild(customWrap);
+    }
+
+    function selectModalColor(hex) {
+      state.editingSelectedColor = hex;
+      modalColorBadge.style.backgroundColor = hex;
+      const btns = modalColorGrid.querySelectorAll(".color-swatch-btn");
+      btns.forEach((b) => {
+        b.classList.remove("selected");
+      });
+      MODAL_SWATCHES.forEach((swatchHex, i) => {
+        if (swatchHex.toLowerCase() === hex.toLowerCase() && btns[i]) {
+          btns[i].classList.add("selected");
+        }
+      });
+    }
+
     function openEditModal(datasetIndex, index) {
       state.editingTarget = { datasetIndex, index };
       const ds = state.datasets[datasetIndex];
@@ -1014,7 +1499,7 @@
         ? ds.backgroundColor[index]
         : ds.borderColor;
 
-      modalColorBadge.style.backgroundColor = color;
+      renderModalColorPicker(color);
       modalItemNameInput.value = state.labels[index];
       modalValueInput.value = currentVal;
 
@@ -1116,6 +1601,7 @@
     modalSaveBtn.addEventListener("click", () => {
       if (!state.editingTarget) return;
       const { datasetIndex, index } = state.editingTarget;
+      const ds = state.datasets[datasetIndex];
 
       const newName = modalItemNameInput.value.trim();
       if (newName) {
@@ -1125,7 +1611,15 @@
       if (state.type === "line") {
         const newSeriesName = modalSeriesNameInput.value.trim();
         if (newSeriesName) {
-          state.datasets[datasetIndex].label = newSeriesName;
+          ds.label = newSeriesName;
+        }
+        // 折れ線グラフはその線全体のカラーを変更
+        ds.borderColor = state.editingSelectedColor;
+        ds.backgroundColor = state.editingSelectedColor;
+      } else {
+        // 棒グラフ・円グラフは選択した棒・ピースの色を変更
+        if (Array.isArray(ds.backgroundColor)) {
+          ds.backgroundColor[index] = state.editingSelectedColor;
         }
       }
 
@@ -1138,7 +1632,7 @@
         newVal = Math.max(state.min, Math.min(state.max, newVal));
       }
 
-      state.datasets[datasetIndex].data[index] = newVal;
+      ds.data[index] = newVal;
 
       chartInstance.update();
       renderQuickChips();
