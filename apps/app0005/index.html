@@ -309,6 +309,10 @@
             display: none;
         }
 
+        .print-blank-lines {
+            display: none;
+        }
+
         /* =========================================
            A4版 1枚収容用 印刷（PDF出力）レイアウト
            ========================================= */
@@ -338,10 +342,8 @@
             }
 
             .print-header-title {
-                display: flex !important;
-                justify-content: space-between;
-                align-items: flex-end;
-                margin-bottom: 4mm;
+                display: block !important;
+                width: 100%;
                 border-bottom: 1.5px solid #000;
                 padding-bottom: 2mm;
             }
@@ -349,22 +351,26 @@
             .print-header-title h1 {
                 margin: 0;
                 font-size: 16pt;
+                white-space: nowrap;
             }
 
-            .print-name-box {
-                font-size: 11pt;
+            /* タイトル下の3行分の空行スペース */
+            .print-blank-lines {
+                display: block !important;
+                height: 3.2em;
+                line-height: 1.1em;
             }
 
             #result-panel {
                 display: block !important;
                 background: #fff !important;
                 border: 1.5px solid #000 !important;
-                padding: 2.5mm 4mm !important;
-                margin-bottom: 4mm !important;
+                padding: 2mm 4mm !important;
+                margin-bottom: 3.5mm !important;
             }
 
             .result-stats {
-                font-size: 12.5pt !important;
+                font-size: 12pt !important;
             }
 
             .table-scroll {
@@ -379,7 +385,7 @@
 
             th, td {
                 width: auto !important;
-                height: 13.2mm !important;
+                height: 12.2mm !important;
                 border: 1px solid #333 !important;
                 font-size: 10.5pt !important;
             }
@@ -469,11 +475,11 @@
     </div>
 
     <div id="game-container" style="display:none;">
-        <!-- 印刷（PDF）専用ヘッダー -->
+        <!-- 印刷（PDF）専用ヘッダー（1行タイトル＋3行分の空行） -->
         <div class="print-header-title">
             <h1 id="print-title">100マス計算 結果シート</h1>
-            <div class="print-name-box">提出用記入欄：<u>  </u>年<u>  </u>組<u>  </u>番 氏名：<u>          </u></div>
         </div>
+        <div class="print-blank-lines" aria-hidden="true"><br><br><br></div>
 
         <div class="status-bar">
             <span id="mode-info">モード：初級 / たし算</span>
@@ -536,7 +542,6 @@
             return arr;
         }
 
-        // 指定範囲から10個の数値配列を安全に生成（要素数が10未満の場合は重複を1つ許容）
         function generateAxisNumbers(minVal, maxVal) {
             const pool = [];
             for (let i = minVal; i <= maxVal; i++) {
@@ -546,7 +551,6 @@
             if (pool.length >= 10) {
                 return pool.slice(0, 10);
             }
-            // 初級の割り算（1〜9の9種類）の場合はランダムな1つを追加して10個にする
             const extra = pool[Math.floor(Math.random() * pool.length)];
             return shuffle([...pool, extra]);
         }
@@ -588,7 +592,6 @@
             const grid = document.getElementById('grid');
             const isHard = gameSettings.diff === 'hard';
 
-            // 割り算は0除算を防ぐため最小値を1に、それ以外は0にする
             const minVal = gameSettings.method === 'div' ? 1 : 0;
             const maxVal = isHard ? 100 : 9;
 
@@ -610,12 +613,10 @@
                     if (gameSettings.method === 'add') {
                         ans = r + c;
                     } else if (gameSettings.method === 'sub') {
-                        // 大きい数から小さい数を引く（マイナス防止）
                         ans = Math.max(r, c) - Math.min(r, c);
                     } else if (gameSettings.method === 'mul') {
                         ans = r * c;
                     } else if (gameSettings.method === 'div') {
-                        // 大きい数を小さい数で割った商（整数部分のみ・余り入力なし）
                         ans = Math.floor(Math.max(r, c) / Math.min(r, c));
                     }
 
