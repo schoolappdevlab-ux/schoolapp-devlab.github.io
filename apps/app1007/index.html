@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>簡易騒音計</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #1e1e2e;
+      color: #fff;
+    }
+    .meter-box {
+      text-align: center;
+      background: #2a2a3c;
+      padding: 30px 50px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .db-value {
+      font-size: 4rem;
+      font-weight: bold;
+      margin: 10px 0;
+    }
+    .bar-container {
+      width: 260px;
+      height: 20px;
+      background: #444;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 20px auto;
+    }
+    .bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4ade80, #facc15, #f87171);
+      transition: width 0.08s ease-out;
+    }
+    button {
+      padding: 12px 24px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      background: #3b82f6;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover { background: #2563eb; }
+  </style>
+</head>
+<body>
+
+<div class="meter-box">
+  <div>現在の騒音レベル（目安）</div>
+  <div class="db-value"><span id="db">--</span> dB</div>
+  <div class="bar-container">
+    <div class="bar" id="bar"></div>
+  </div>
+  <button id="startBtn">計測開始</button>
+</div>
+
+<script>
+  const startBtn = document.getElementById('startBtn');
+  const dbDisplay = document.getElementById('db');
+  const bar = document.getElementById('bar');
+
+  startBtn.addEventListener('click', async () => {
+    try {
+      // マイクの音声を取得（自動ゲイン調整などをオフにするとより生データに近づきます）
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        }
+      });
+
+      startBtn.style.display = 'none';
+
+      const audioCtx = new AudioContext();
+      const source = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      source.connect(analyser);
+
+      const dataArray = new Float32Array(analyser.fftSize);
+
+      function update() {
+        analyser.getFloatTimeDomainData(dataArray);
+
+        // RMS（二乗平均平方根）を計算
+        let sumSquares = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+          sumSquares += dataArray[i] * dataArray[i];
+        }
+        const rms = Math.sqrt(sumSquares / dataArray.length);
+
+        // dBFSから一般的な騒音計風の値（約30〜100dB）へ簡易変換
+        // ※正確な数値にするには実機とのキャリブレーション（オフセット調整）が必要
+        const dbfs = 20 * Math.log10(rms || 0.00001);
+        const estimatedDb = Math.max(20, Math.min(120, Math.round(dbfs + 95)));
+
+        dbDisplay.textContent = estimatedDb;
+        const percent = ((estimatedDb - 20) / 100) * 100;
+        bar.style.width = `${percent}%`;
+
+        requestAnimationFrame(update);
+      }
+
+      update();
+    } catch (err) {
+      alert('マイクへのアクセスが拒否されたか、利用できません: ' + err.message);
+    }
+  });
+</script>
+
+</body>
+</html>
