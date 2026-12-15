@@ -551,6 +551,7 @@
             if (pool.length >= 10) {
                 return pool.slice(0, 10);
             }
+            // 1〜9の9種類の場合はランダムな1つを追加して10個にする
             const extra = pool[Math.floor(Math.random() * pool.length)];
             return shuffle([...pool, extra]);
         }
@@ -631,6 +632,17 @@
 
         function setupInputEvents() {
             allInputs = Array.from(document.querySelectorAll('.ans-input'));
+            let isMoving = false; // 二重移動防止フラグ
+
+            const safeMoveTo = (targetIdx) => {
+                if (isFinished || isMoving) return;
+                if (targetIdx >= 0 && targetIdx < allInputs.length) {
+                    isMoving = true;
+                    setActiveInput(targetIdx, true);
+                    setTimeout(() => { isMoving = false; }, 100);
+                }
+            };
+
             allInputs.forEach((inp, idx) => {
                 inp.addEventListener('focus', () => {
                     setActiveInput(idx, false);
@@ -647,8 +659,9 @@
                         e.target.value = normalized;
                     });
                     inp.addEventListener('change', () => {
-                        if (!isFinished && inp.value !== '') {
-                            moveInputFocus(1);
+                        const expectedLen = String(inp.dataset.ans).length;
+                        if (!isFinished && inp.value.length >= expectedLen) {
+                            safeMoveTo(idx + 1);
                         }
                     });
                 }
@@ -657,7 +670,7 @@
                     if (isFinished) return;
                     if (e.key === 'Enter') {
                         e.preventDefault();
-                        moveInputFocus(1);
+                        safeMoveTo(idx + 1);
                     }
                 });
             });
