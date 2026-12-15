@@ -699,17 +699,13 @@
             }
         }
 
+        // テンキー入力（「次のマスへ」ボタンを押すまで自動移動しない）
         function numpadPress(digit) {
             if (isFinished) return;
             const target = allInputs[activeInputIndex];
             if (!target) return;
             if (target.value.length >= 4) return;
             target.value += digit;
-
-            const expectedLen = String(target.dataset.ans).length;
-            if (target.value.length >= expectedLen) {
-                moveInputFocus(1);
-            }
         }
 
         function numpadBackspace() {
