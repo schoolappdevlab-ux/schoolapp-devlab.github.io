@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>100マス計算（四則演算・各種入力対応版）</title>
+    <title>マス計算チャレンジ（問題数調整・四則演算・各種入力対応版）</title>
     <style>
         :root {
             --primary-color: #ff6b6b;
             --secondary-color: #318a8c;
             --bg-sky: linear-gradient(to bottom, #87ceeb 0%, #e0ffff 100%);
             --active-border: #2563eb;
+            --print-cell-height: 12.2mm;
         }
 
         * {
@@ -41,7 +42,7 @@
 
         .start-card {
             background: white;
-            padding: 28px 32px;
+            padding: 24px 32px;
             border-radius: 32px;
             width: 100%;
             max-width: 560px;
@@ -52,9 +53,9 @@
         }
 
         .start-card h2 {
-            margin: 0 0 16px 0;
+            margin: 0 0 14px 0;
             color: var(--secondary-color);
-            font-size: 1.8rem;
+            font-size: 1.75rem;
         }
 
         /* ルール説明ボックス */
@@ -62,17 +63,17 @@
             background: #f0f9ff;
             border: 2px solid #bae6fd;
             border-radius: 16px;
-            padding: 14px 18px;
-            margin-bottom: 18px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
             text-align: left;
-            font-size: 0.95rem;
+            font-size: 0.92rem;
             line-height: 1.5;
             color: #1e293b;
         }
 
         .rules-box h3 {
             margin: 0 0 6px 0;
-            font-size: 1.05rem;
+            font-size: 1.02rem;
             color: #0369a1;
         }
 
@@ -86,14 +87,14 @@
         }
 
         .input-group {
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             text-align: left;
         }
 
         label {
             display: block;
             font-weight: bold;
-            margin-bottom: 5px;
+            margin-bottom: 4px;
             font-size: 0.95rem;
             color: #475569;
         }
@@ -110,11 +111,11 @@
         .start-btn {
             background: var(--primary-color);
             color: white;
-            padding: 16px;
+            padding: 15px;
             width: 100%;
             border: none;
             border-radius: 50px;
-            font-size: 1.4rem;
+            font-size: 1.35rem;
             font-weight: bold;
             cursor: pointer;
             box-shadow: 0 6px 0 #d64545;
@@ -194,11 +195,12 @@
             border-collapse: collapse;
             background: white;
             border: 3px solid var(--secondary-color);
+            margin: 0 auto;
         }
 
         th, td {
-            width: 68px;
-            height: 50px;
+            width: 72px;
+            height: 54px;
             border: 1px solid #cbd5e1;
             text-align: center;
             position: relative;
@@ -209,7 +211,7 @@
             background: var(--secondary-color);
             color: white;
             font-weight: bold;
-            font-size: 1.15rem;
+            font-size: 1.2rem;
         }
 
         .op-cell {
@@ -222,7 +224,7 @@
             height: 100%;
             border: none;
             text-align: center;
-            font-size: 1.2rem;
+            font-size: 1.25rem;
             font-weight: bold;
             outline: none;
             background: transparent;
@@ -385,9 +387,9 @@
 
             th, td {
                 width: auto !important;
-                height: 12.2mm !important;
+                height: var(--print-cell-height) !important;
                 border: 1px solid #333 !important;
-                font-size: 10.5pt !important;
+                font-size: 11pt !important;
             }
 
             th {
@@ -403,7 +405,7 @@
             }
 
             .ans-input {
-                font-size: 10.5pt !important;
+                font-size: 11pt !important;
                 color: #000 !important;
             }
 
@@ -431,20 +433,34 @@
 
     <div id="overlay">
         <div class="start-card">
-            <h2>100マス計算チャレンジ</h2>
+            <h2>マス計算チャレンジ</h2>
 
             <div class="rules-box">
                 <h3>ゲームのルール</h3>
                 <ul>
-                    <li>左のたての数字と、上のよこの数字を組み合わせて計算し、100マスをうめます。</li>
+                    <li>左のたての数字と、上のよこの数字を組み合わせて計算し、すべてのマスをうめます。</li>
                     <li><strong>ひき算のルール：</strong>たてとよこの数字をくらべて<strong>「大きい数 － 小さい数」</strong>を計算します（答えはマイナスになりません）。</li>
                     <li><strong>わり算のルール：</strong>たてとよこの数字をくらべて<strong>「大きい数 ÷ 小さい数」の商（整数部分のみ）</strong>を入力します（余りの入力は不要・小数にはなりません）。</li>
                     <li>「採点する」を押すと結果が表示され、<strong>A4サイズ1枚のPDF</strong>として保存・提出できます。</li>
                 </ul>
             </div>
+
+            <div class="input-group">
+                <label>1. マスの数（縦×横）</label>
+                <select id="grid-size">
+                    <option value="3">3 × 3（9問）</option>
+                    <option value="4">4 × 4（16問）</option>
+                    <option value="5">5 × 5（25問）</option>
+                    <option value="6">6 × 6（36問）</option>
+                    <option value="7">7 × 7（49問）</option>
+                    <option value="8">8 × 8（64問）</option>
+                    <option value="9">9 × 9（81問）</option>
+                    <option value="10" selected>10 × 10（100問）</option>
+                </select>
+            </div>
             
             <div class="input-group">
-                <label>1. 難易度</label>
+                <label>2. 難易度</label>
                 <select id="diff">
                     <option value="easy">初級 (0〜9 ※わり算は1〜9)</option>
                     <option value="hard">上級 (0〜100 ※わり算は1〜100)</option>
@@ -452,7 +468,7 @@
             </div>
 
             <div class="input-group">
-                <label>2. 計算方法</label>
+                <label>3. 計算方法</label>
                 <select id="method">
                     <option value="add">たし算 (+)</option>
                     <option value="sub">ひき算 (-) ※大きい数から引く</option>
@@ -462,7 +478,7 @@
             </div>
 
             <div class="input-group">
-                <label>3. 答えの入力方法</label>
+                <label>4. 答えの入力方法</label>
                 <select id="input-mode">
                     <option value="keyboard">キーボード入力（PC向け）</option>
                     <option value="numpad">テンキーパッド表示（画面タッチ向け）</option>
@@ -482,7 +498,7 @@
         <div class="print-blank-lines" aria-hidden="true"><br><br><br></div>
 
         <div class="status-bar">
-            <span id="mode-info">モード：初級 / たし算</span>
+            <span id="mode-info">モード：10×10（100問） / 初級 / たし算</span>
             <span id="timer">経過時間：00分00秒</span>
         </div>
 
@@ -542,18 +558,23 @@
             return arr;
         }
 
-        function generateAxisNumbers(minVal, maxVal) {
+        // 指定範囲から count 個の数値配列を安全に生成
+        function generateAxisNumbers(minVal, maxVal, count) {
             const pool = [];
             for (let i = minVal; i <= maxVal; i++) {
                 pool.push(i);
             }
             shuffle(pool);
-            if (pool.length >= 10) {
-                return pool.slice(0, 10);
+            if (pool.length >= count) {
+                return pool.slice(0, count);
             }
-            // 1〜9の9種類の場合はランダムな1つを追加して10個にする
-            const extra = pool[Math.floor(Math.random() * pool.length)];
-            return shuffle([...pool, extra]);
+            // 候補数が count に満たない場合（初級わり算 1〜9 で 10個必要な場合など）はランダムに重複補充
+            const result = [...pool];
+            while (result.length < count) {
+                const extra = pool[Math.floor(Math.random() * pool.length)];
+                result.push(extra);
+            }
+            return shuffle(result);
         }
 
         function formatJapaneseTime(sec) {
@@ -563,17 +584,25 @@
         }
 
         function startGame() {
+            const size = parseInt(document.getElementById('grid-size').value, 10);
             gameSettings = {
+                size: size,
+                totalQuestions: size * size,
                 method: document.getElementById('method').value,
                 diff: document.getElementById('diff').value,
                 inputMode: document.getElementById('input-mode').value
             };
 
+            // 印刷時のセル高さをマス数に応じて最適化（A4横1枚に収まりつつ少ないマスでも見やすい高さに）
+            const printHeightMm = Math.min(22, Math.max(12.2, Math.floor(134 / (size + 1) * 10) / 10));
+            document.documentElement.style.setProperty('--print-cell-height', `${printHeightMm}mm`);
+
             const diffLabel = gameSettings.diff === 'easy' ? '初級' : '上級';
             const methodLabel = { add: 'たし算 (+)', sub: 'ひき算 (-)', mul: 'かけ算 (×)', div: 'わり算 (÷)' }[gameSettings.method];
+            const sizeLabel = `${size}×${size}（${gameSettings.totalQuestions}問）`;
 
-            document.getElementById('mode-info').innerText = `難易度：${diffLabel} ／ 計算：${methodLabel}`;
-            document.getElementById('print-title').innerText = `100マス計算 結果シート（${diffLabel}・${methodLabel}）`;
+            document.getElementById('mode-info').innerText = `マス数：${sizeLabel} ／ 難易度：${diffLabel} ／ 計算：${methodLabel}`;
+            document.getElementById('print-title').innerText = `${gameSettings.totalQuestions}マス計算（${size}×${size}） 結果シート（${diffLabel}・${methodLabel}）`;
 
             document.getElementById('overlay').style.display = 'none';
             document.getElementById('game-container').style.display = 'block';
@@ -592,12 +621,13 @@
         function initGrid() {
             const grid = document.getElementById('grid');
             const isHard = gameSettings.diff === 'hard';
+            const count = gameSettings.size;
 
             const minVal = gameSettings.method === 'div' ? 1 : 0;
             const maxVal = isHard ? 100 : 9;
 
-            const cols = generateAxisNumbers(minVal, maxVal);
-            const rows = generateAxisNumbers(minVal, maxVal);
+            const cols = generateAxisNumbers(minVal, maxVal, count);
+            const rows = generateAxisNumbers(minVal, maxVal, count);
 
             const opSym = {add:'+', sub:'-', mul:'×', div:'÷'}[gameSettings.method];
             let html = `<tr><th class="op-cell">${opSym}</th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>`;
