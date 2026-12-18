@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Web Sampler - Pro Black Edition (Default Load)</title>
+    <style>
+        body { 
+            background: #1a1a1a; 
+            color: #eee; 
+            font-family: 'Segoe UI', sans-serif; 
+            display: flex; flex-direction: column; align-items: center; 
+            padding-top: 40px; margin: 0;
+            user-select: none;
+        }
+
+        .sampler-container { 
+            display: flex; gap: 30px; background: #333; 
+            padding: 30px; border-radius: 20px; border: 5px solid #000; 
+            box-shadow: 0 15px 0 #111;
+        }
+
+        .main-section { display: flex; flex-direction: column; gap: 20px; }
+
+        .display-area {
+            background: #400; color: #ff0000; padding: 15px; 
+            text-align: center; font-family: monospace; font-size: 20px; 
+            border: 2px solid #222; text-shadow: 0 0 5px #f00; border-radius: 4px;
+            display: flex; justify-content: space-between; align-items: center;
+            min-width: 615px;
+        }
+
+        .pads { 
+            display: grid; 
+            grid-template-columns: repeat(6, 90px); 
+            grid-template-rows: repeat(4, 90px); 
+            gap: 15px; 
+        }
+        
+        .pad { 
+            width: 90px; height: 90px; background: #444; border-radius: 10px; 
+            cursor: pointer; border: none; box-shadow: 0 5px 0 #222; 
+            color: #888; font-size: 12px; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; transition: 0.1s;
+            overflow: hidden; padding: 5px; box-sizing: border-box;
+            touch-action: manipulation;
+            position: relative;
+        }
+
+        .key-hint { position: absolute; top: 5px; right: 8px; font-size: 9px; color: #666; font-weight: bold; }
+        
+        .pad.drag-over { background: #666 !important; border: 2px dashed #fff; }
+        .pad.has-sample { color: #fff; background: #555; border: 1px solid #ff6600; }
+        .pad.active { background: #ff6600; box-shadow: 0 0 20px #ff6600; transform: translateY(3px); color: #fff; }
+
+        .right-section { display: flex; flex-direction: column; gap: 15px; min-width: 200px; }
+
+        .controls-section { 
+            display: flex; flex-direction: row; 
+            gap: 25px; background: #222; padding: 20px; 
+            border-radius: 15px; align-items: flex-start;
+            justify-content: center;
+        }
+        
+        .fader-group { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .label { font-size: 11px; color: #ffaa00; font-weight: bold; text-transform: uppercase; text-align: center; line-height: 1.2; height: 30px; }
+
+        input[type=range] {
+            writing-mode: bt-lr; -webkit-appearance: slider-vertical;
+            width: 20px; height: 180px; cursor: pointer;
+        }
+
+        .value-input {
+            width: 70px; background: #000; color: #ffaa00; border: 1px solid #444;
+            text-align: center; font-family: monospace; font-size: 14px; padding: 5px;
+        }
+
+        .btn {
+            padding: 12px; width: 100%; border: 2px solid #000;
+            border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 11px;
+            transition: 0.2s;
+        }
+        .load-btn { background: #050; color: #fff; } /* 緑色：ロード */
+        .load-btn:active { background: #0a0; transform: scale(0.95); }
+        .clear-btn { background: #600; color: #fff; } /* 赤色：クリア */
+        .clear-btn:active { background: #f00; transform: scale(0.95); }
+    </style>
+</head>
+<body>
+
+    <div class="sampler-container">
+        <div class="main-section">
+            <div class="display-area">
+                <div id="display-main">READY</div>
+                <div id="display-sub" style="font-size: 14px; opacity: 0.8;">--</div>
+            </div>
+            
+            <div class="pads" id="pads"></div>
+        </div>
+
+        <div class="right-section">
+            <div class="controls-section">
+                <div class="fader-group">
+                    <span class="label">PITCH<br>SPEED</span>
+                    <input type="text" id="pitch-text" class="value-input" value="1.00">
+                    <input type="range" id="pitch-slider" min="0.2" max="2.0" step="0.01" value="1.0">
+                </div>
+
+                <div class="fader-group">
+                    <span class="label">RESONANT<br>FILTER</span>
+                    <input type="text" id="filter-text" class="value-input" value="20000">
+                    <input type="range" id="filter-slider" min="100" max="20000" step="1" value="20000">
+                </div>
+            </div>
+            
+            <input type="file" id="bulk-loader" multiple style="display: none;">
+            <button class="btn load-btn" onclick="document.getElementById('bulk-loader').click()">DEFAULT BATCH LOAD</button>
+            <button class="btn clear-btn" onclick="clearAllSamples()">CLEAR ALL PADS</button>
+        </div>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const padsContainer = document.getElementById('pads');
+        const displayMain = document.getElementById('display-main');
+        const displaySub = document.getElementById('display-sub');
+        const bulkLoader = document.getElementById('bulk-loader');
+        const sampleBuffers = new Array(24).fill(null);
+
+        const pitchSlider = document.getElementById('pitch-slider');
+        const pitchText = document.getElementById('pitch-text');
+        const filterSlider = document.getElementById('filter-slider');
+        const filterText = document.getElementById('filter-text');
+
+        const filterNode = audioCtx.createBiquadFilter();
+        filterNode.type = 'lowpass';
+        filterNode.connect(audioCtx.destination);
+
+        const keyMap = ['1','2','3','4','5','6','q','w','e','r','t','y','a','s','d','f','g','h','z','x','c','v','b','n'];
+
+        const syncValues = () => {
+            pitchText.value = parseFloat(pitchSlider.value).toFixed(2);
+            filterText.value = filterSlider.value;
+            displaySub.innerText = `P:${pitchText.value} F:${filterText.value}`;
+        };
+        pitchSlider.oninput = syncValues;
+        filterSlider.oninput = syncValues;
+
+        // パッド生成
+        for (let i = 0; i < 24; i++) {
+            const pad = document.createElement('div');
+            pad.className = 'pad';
+            pad.innerHTML = `<span class="key-hint">${keyMap[i].toUpperCase()}</span><span>PAD ${i + 1}</span><small>EMPTY</small>`;
+            
+            const trigger = (e) => {
+                e.preventDefault();
+                playSample(i);
+            };
+            pad.addEventListener('mousedown', trigger);
+            pad.addEventListener('touchstart', trigger, {passive: false});
+
+            // 単体ドラッグ＆ドロップ
+            pad.ondragover = (e) => { e.preventDefault(); pad.classList.add('drag-over'); };
+            pad.ondragleave = () => { pad.classList.remove('drag-over'); };
+            pad.ondrop = async (e) => {
+                e.preventDefault();
+                pad.classList.remove('drag-over');
+                const file = e.dataTransfer.files[0];
+                loadToPad(file, i);
+            };
+            padsContainer.appendChild(pad);
+        }
+
+        // 音声読み込み共通処理
+        async function loadToPad(file, index) {
+            if (!file || !file.type.startsWith('audio/')) return;
+            try {
+                displayMain.innerText = "LOADING...";
+                const buffer = await audioCtx.decodeAudioData(await file.arrayBuffer());
+                sampleBuffers[index] = buffer;
+                
+                const pad = padsContainer.children[index];
+                pad.classList.add('has-sample');
+                
+                // ファイル名からパッド表示名を抽出
+                // 例: "03_爆発.mp3" -> "爆発"
+                let displayName = file.name.split('.')[0]; 
+                if (displayName.includes('_')) {
+                    displayName = displayName.split('_').slice(1).join('_');
+                }
+                pad.querySelector('small').innerText = displayName.substring(0, 10);
+                
+                displayMain.innerText = "LOADED";
+            } catch (e) {
+                displayMain.innerText = "ERROR";
+            }
+        }
+
+        // バッチロード処理
+        bulkLoader.onchange = async (e) => {
+            const files = Array.from(e.target.files);
+            displayMain.innerText = `BATCH LOADING...`;
+            
+            for (const file of files) {
+                // 先頭2桁の数字を取得
+                const prefix = file.name.substring(0, 2);
+                const padNumber = parseInt(prefix, 10);
+                
+                if (!isNaN(padNumber) && padNumber >= 1 && padNumber <= 24) {
+                    await loadToPad(file, padNumber - 1);
+                }
+            }
+            displayMain.innerText = "BATCH DONE";
+            bulkLoader.value = ""; // リセット
+        };
+
+        function playSample(index) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (!sampleBuffers[index]) return;
+
+            const pad = padsContainer.children[index];
+            pad.classList.add('active');
+            setTimeout(() => pad.classList.remove('active'), 100);
+
+            displayMain.innerText = `PLAY: ${pad.querySelector('small').innerText}`;
+
+            const source = audioCtx.createBufferSource();
+            source.buffer = sampleBuffers[index];
+            source.playbackRate.value = pitchSlider.value;
+            filterNode.frequency.value = filterSlider.value;
+
+            source.connect(filterNode);
+            source.start(0);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            const index = keyMap.indexOf(e.key.toLowerCase());
+            if (index !== -1) playSample(index);
+        });
+
+        function clearAllSamples() {
+            if (confirm("すべてのパッドの音源を削除しますか？")) {
+                for (let i = 0; i < 24; i++) {
+                    sampleBuffers[i] = null;
+                    const pad = padsContainer.children[i];
+                    pad.classList.remove('has-sample');
+                    pad.querySelector('small').innerText = "EMPTY";
+                }
+                displayMain.innerText = "ALL CLEARED";
+            }
+        }
+    </script>
+</body>
+</html>
